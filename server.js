@@ -172,6 +172,26 @@ export const server = http.createServer(async (request, response) => {
       return sendJson(response, 200, { ...result, user: await getSessionUser(token) });
     }
 
+    // ── Templates shop: one-off purchases (no account needed) ─────────────
+    if (requestUrl.pathname === '/api/templates/checkout' && request.method === 'POST') {
+      const body = await parseJsonBody(request);
+      const shop = await import('./src/services/templateShopService.js');
+      try {
+        return sendJson(response, 200, await shop.createTemplateCheckout({ slug: String(body.slug || ''), origin: getSiteOrigin(request), user: sessionUser }));
+      } catch (error) { return sendJson(response, 400, { error: error.message }); }
+    }
+    if (requestUrl.pathname.startsWith('/api/admin/templates')) {
+      await requireAdminUser(token);
+      const shop = await import('./src/services/templateShopService.js');
+      try {
+        if (requestUrl.pathname === '/api/admin/templates' && request.method === 'GET') return sendJson(response, 200, await shop.adminTemplates());
+        const body = await parseJsonBody(request);
+        if (requestUrl.pathname === '/api/admin/templates/sheets') return sendJson(response, 200, { sheets: await shop.saveSheetLinks(body.sheets) });
+        if (requestUrl.pathname === '/api/admin/templates/resend') return sendJson(response, 200, await shop.resendOrder(String(body.id || '')));
+        return sendJson(response, 404, { error: 'Not found' });
+      } catch (error) { return sendJson(response, 400, { error: error.message }); }
+    }
+
     // Membership page: refresh the plan from Stripe, then return the member
     if (requestUrl.pathname === '/api/billing/status' && request.method === 'GET') {
       if (!sessionUser) return sendJson(response, 200, { user: null });
@@ -1390,6 +1410,42 @@ async function handlePublicPage(requestUrl, request, response) {
 
   if (pathname === '/tools') {
     return sendHtml(response, 200, await renderToolsHub(origin));
+  }
+
+  // Templates shop (src/services/templatePages.js)
+  if (pathname === '/templates' || pathname.startsWith('/templates/')) {
+    const tp = await import('./src/services/templatePages.js');
+    const shop = await import('./src/services/templateShopService.js');
+    if (pathname === '/templates') return sendHtml(response, 200, tp.renderTemplatesShop(origin));
+    if (pathname === '/templates/thanks') {
+      const sid = requestUrl.searchParams.get('session_id') || '';
+      try {
+        const r = await shop.confirmTemplateSession(sid);
+        if (r.pending) return sendHtml(response, 200, tp.pendingPageHtml(origin, sid));
+        return sendHtml(response, 200, tp.downloadPageHtml(origin, r.order, await shop.sheetLinks(), { justPaid: true }));
+      } catch (error) {
+        console.error('[templates] Thanks page:', error.message);
+        return sendHtml(response, 400, renderNotFound());
+      }
+    }
+    const dl = pathname.match(/^\/templates\/download\/([a-f0-9]{40})$/u);
+    if (dl) {
+      const order = await shop.orderByToken(dl[1]);
+      return order ? sendHtml(response, 200, tp.downloadPageHtml(origin, order, await shop.sheetLinks())) : sendHtml(response, 404, renderNotFound());
+    }
+    const file = pathname.match(/^\/templates\/file\/([a-f0-9]{40})\/([a-z-]{2,40})$/u);
+    if (file) {
+      const f = await shop.templateFile(file[1], file[2]);
+      if (!f) return sendHtml(response, 404, renderNotFound());
+      response.writeHead(200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${f.name}"`, 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' });
+      response.end(f.data);
+      return true;
+    }
+    const one = pathname.match(/^\/templates\/([a-z-]{2,40})$/u);
+    if (one) {
+      const html = tp.renderTemplateDetail(origin, one[1], Object.fromEntries(requestUrl.searchParams));
+      return sendHtml(response, html ? 200 : 404, html || renderNotFound());
+    }
   }
 
   const toolMatch = pathname.match(/^\/tools\/([a-z-]{1,40})$/u);

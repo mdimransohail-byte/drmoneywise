@@ -2952,6 +2952,67 @@ function bind_offers() {
   });
 }
 
+/* ── TEMPLATES SHOP (Admin → Templates) ──────────────────────────────────
+   Sales of the spreadsheet templates (/templates), the Google Sheets
+   "Make a copy" link for each one, and resending a buyer's download email.
+   Products and prices live in src/data/templates.js. */
+const TEMPLATE_NAMES = {
+  'simple-budget': 'The Simple Budget', 'complete-budget': 'The Complete Budget', 'portfolio-rebalancer': 'Portfolio Rebalancer',
+  'dividend-income-tracker': 'Dividend Income Tracker', 'halal-portfolio-zakat': 'Halal Portfolio and Zakat Tracker', 'all-templates': 'All five templates',
+};
+async function load_templates() {
+  try { STATE.tpl = await API.get('/api/admin/templates'); } catch (e) { STATE.tpl = { error: e.message }; }
+  setMain(render_templates()); bind_templates();
+}
+function render_templates() {
+  const d = STATE.tpl || {};
+  if (d.error) return `<div class="loading">Could not load templates: ${h(d.error)}</div>`;
+  const sheets = d.sheets || {};
+  const slugs = Object.keys(TEMPLATE_NAMES).filter((s) => s !== 'all-templates');
+  return `
+    <div class="pg-head">
+      <div class="eyebrow" style="--ac:#1baf7a">Shop</div>
+      <h1>Templates</h1>
+      <p>Spreadsheet templates sold at <a href="/templates" target="_blank">/templates</a>: one-off payments through Stripe, with a private download link emailed to each buyer.</p>
+    </div>
+    <div style="grid-column:1/-1;display:grid;gap:16px">
+    <div class="stat-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+      <div class="card"><div style="font-size:28px;font-weight:800">${h(d.totals?.orders || 0)}</div><div>Orders</div></div>
+      <div class="card"><div style="font-size:28px;font-weight:800">$${h(Number(d.totals?.revenue || 0).toFixed(2))}</div><div>Sales</div></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Google Sheets copy links</h2>
+      <p>Buyers get a “Make a copy in Google Sheets” button when a link is saved here. To make one: download the template’s Excel file from your own test order (or from GitHub, src/templateFiles), upload it to Google Drive, open it with Google Sheets, choose File → Save as Google Sheets, then Share → General access → “Anyone with the link” (Viewer). Copy the link and paste it below: it is turned into a “make a copy” link for you.</p>
+      <div class="form-gap">${slugs.map((s) => `<label><span class="field">${h(TEMPLATE_NAMES[s])}</span><input class="input" name="sheet-${s}" value="${h(sheets[s] || '')}" placeholder="https://docs.google.com/spreadsheets/d/…/edit?usp=sharing"></label>`).join('')}</div>
+      <button class="btn btn-teal" data-tpl="save">Save links</button>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Orders</h2>
+      ${(d.orders || []).length ? `<div style="overflow-x:auto"><table class="tbl" style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Date</th><th style="text-align:left">Buyer</th><th style="text-align:left">Bought</th><th>Paid</th><th>Downloads</th><th>Email</th><th></th></tr></thead><tbody>
+        ${(d.orders || []).map((o) => `<tr style="border-top:1px solid #e6e1d4"><td>${h(new Date(o.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }))}</td><td>${h(o.email)}${o.name ? `<br><small>${h(o.name)}</small>` : ''}</td><td>${h(TEMPLATE_NAMES[o.slug] || o.slug)}</td><td style="text-align:center">$${h(Number(o.amount || 0).toFixed(2))}</td><td style="text-align:center">${h(o.downloads || 0)}</td><td style="text-align:center">${o.emailed ? 'Sent' : 'Not sent'}</td><td><button class="btn btn-sm btn-ghost" data-tpl="resend" data-id="${h(o.id)}">Resend email</button> <a class="btn btn-sm btn-ghost" href="/templates/download/${h(o.token)}" target="_blank">Their page</a></td></tr>`).join('')}
+      </tbody></table></div>` : '<p>No orders yet.</p>'}
+      <p style="font-size:13px;color:#6b6f80">Refunds are made in Stripe (Payments → the payment → Refund).</p>
+    </div>
+    </div>`;
+}
+function bind_templates() {
+  qsa('[data-tpl]').forEach((btn) => btn.addEventListener('click', async () => {
+    try {
+      if (btn.dataset.tpl === 'save') {
+        const sheets = {};
+        qsa('[name^=sheet-]').forEach((i) => { sheets[i.name.slice(6)] = i.value.trim(); });
+        const r = await API.post('/api/admin/templates/sheets', { sheets });
+        STATE.tpl.sheets = r.sheets; setMain(render_templates()); bind_templates(); showToast('Links saved');
+      } else if (btn.dataset.tpl === 'resend') {
+        btn.disabled = true;
+        const r = await API.post('/api/admin/templates/resend', { id: btn.dataset.id });
+        showToast(r.ok ? 'Email sent again' : `Not sent: ${r.message || 'check the Resend key in APIs & More'}`);
+        btn.disabled = false;
+      }
+    } catch (e) { showToast(e.message); btn.disabled = false; }
+  }));
+}
+
 const PAGES = {
   analytics: { load: load_analytics,  render: render_analytics, bind: bind_analytics  },
   news:      { load: load_news,        render: render_news,      bind: bind_news       },
@@ -2967,6 +3028,7 @@ const PAGES = {
   social:    { load: load_social,     render: render_social,     bind: bind_social     },
   video:     { load: load_video,      render: render_video,      bind: bind_video      },
   offers:    { load: load_offers,     render: render_offers,     bind: bind_offers     },
+  templates: { load: load_templates,  render: render_templates,  bind: bind_templates  },
 };
 
 const ROUTER = {

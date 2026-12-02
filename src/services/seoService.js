@@ -119,6 +119,10 @@ export async function buildSitemapXml(origin) {
     })),
   ];
   try {
+    const { templatesSitemap } = await import('./templatePages.js');
+    urls.push(...templatesSitemap(origin).map((loc) => ({ loc, lastmod: today, priority: '0.7' })));
+  } catch (error) { console.error('[seo] Templates left out of sitemap:', error.message); }
+  try {
     const { stockListSummaries } = await import('./stockTop10.js');
     urls.push(...(await stockListSummaries()).map((x) => ({ loc: `${origin}/top-10/stocks/${x.slug}`, lastmod: today, priority: '0.7' })));
   } catch (error) { console.error('[seo] Stock Top 10 lists left out of sitemap:', error.message); }
@@ -620,7 +624,7 @@ export function siteFooter() {
             <a href="/terms">Terms</a>
           </div>
         </div>
-        <nav class="foot-topics" aria-label="Guides"><a href="/learn/beginners">Beginners course</a><a href="/learn/intermediate">Intermediate course</a><a href="/health-check">Financial Health Check</a><a href="/personal-finance">Personal finance</a><a href="/retirement">Retirement</a><a href="/child-education">Child’s education</a><a href="/insurance">Insurance</a><a href="/currencies">Currencies</a><a href="/commodities">Commodities</a><a href="/shariah">Shariah investing</a><a href="/shariah/islamic-finance">Islamic finance</a><a href="/top-10">Top 10 lists</a><a href="/tools">Calculators</a><a href="/glossary">Money words</a></nav>
+        <nav class="foot-topics" aria-label="Guides"><a href="/learn/beginners">Beginners course</a><a href="/learn/intermediate">Intermediate course</a><a href="/health-check">Financial Health Check</a><a href="/personal-finance">Personal finance</a><a href="/retirement">Retirement</a><a href="/child-education">Child’s education</a><a href="/insurance">Insurance</a><a href="/currencies">Currencies</a><a href="/commodities">Commodities</a><a href="/shariah">Shariah investing</a><a href="/shariah/islamic-finance">Islamic finance</a><a href="/top-10">Top 10 lists</a><a href="/tools">Calculators</a><a href="/templates">Templates</a><a href="/glossary">Money words</a></nav>
         <p class="disclaimer">Dr MoneyWise is for education only and is not financial advice. Investing involves risk, including losing money. Prices may be delayed. Talk to a licensed adviser before making decisions.</p>
         <p class="foot-credits">Data from official sources: US SEC filings, US Bureau of Labor Statistics, New York Fed, US Treasury, Freddie Mac, the World Bank, the BIS, the OECD, HM Land Registry and the European Central Bank (exchange rates). Share prices from Marketstack. Charts and the price ticker by <a href="https://www.tradingview.com/" target="_blank" rel="noopener nofollow">TradingView</a>. Photos from <a href="https://www.pexels.com" target="_blank" rel="noopener">Pexels</a>. <a href="https://logo.dev" target="_blank" rel="noopener">Logos provided by Logo.dev</a>. <a href="/how-we-work">How we check our data</a>.</p>
       </div>

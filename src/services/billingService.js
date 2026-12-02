@@ -70,7 +70,7 @@ function encodeForm(params, prefix = '', out = []) {
   return out;
 }
 
-async function stripeRequest(method, apiPath, params = null) {
+export async function stripeRequest(method, apiPath, params = null) {
   const key = getSecretKey();
   if (!key) {
     console.log('[billing] Skipped Stripe call — no STRIPE_SECRET_KEY saved in Admin yet.');
@@ -321,6 +321,11 @@ export async function handleWebhook(rawBody, signatureHeader) {
 
   switch (event.type) {
     case 'checkout.session.completed':
+      // A template bought in the Templates shop (one-off payment)
+      if (object.mode === 'payment' && object.metadata?.kind === 'templates') {
+        await (await import('./templateShopService.js')).fulfilTemplateSession(object);
+        break;
+      }
       if (object.mode === 'subscription' && ['paid', 'no_payment_required'].includes(object.payment_status)) {
         await applyCheckoutToMember(object);
       }
