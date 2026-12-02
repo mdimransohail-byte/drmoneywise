@@ -13,65 +13,46 @@ import { TEMPLATES, BUNDLE, productBySlug, templateBySlug, listValue } from '../
 const esc = (s) => String(s ?? '').replace(/[&<>"]/gu, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $ = (n) => `$${Number(n).toFixed(2)}`;
 
-/* A small picture of the spreadsheet: header, three numbers, a chart and rows */
-export function previewSvg(t, big = false) {
-  const c = t.colour;
-  const W = 360; const H = 230;
-  const tiles = {
-    'simple-budget': [['Left to spend', '1,931'], ['Per day', '64.37'], ['Still to plan', '160']],
-    'complete-budget': [['Money in', '4,617'], ['Left per week', '531'], ['Bills to pay', '180']],
-    'portfolio-rebalancer': [['Portfolio', '38,850'], ['On target', '6 of 7'], ['Add', '+2,000']],
-    'dividend-income-tracker': [['Per year', '1,391'], ['Per month', '116'], ['Yield on cost', '4.0%']],
-    'halal-portfolio-zakat': [['Passing', '90%'], ['Zakat due', '481'], ['To purify', '2.46']],
-  }[t.slug] || [['Total', '—'], ['Left', '—'], ['Goal', '—']];
-  const bars = [38, 62, 45, 80, 55, 70, 90, 66, 74, 50, 85, 60];
-  const rows = [0, 1, 2, 3].map((i) => `<rect x="20" y="${150 + i * 18}" width="320" height="14" rx="3" fill="${i % 2 ? '#f5efe2' : '#fff'}"/><rect x="26" y="${154 + i * 18}" width="${70 + (i * 23) % 50}" height="6" rx="3" fill="#c9c2b0"/><rect x="${250 - (i * 17) % 40}" y="${154 + i * 18}" width="${50 + (i * 17) % 40}" height="6" rx="3" fill="${['#1baf7a', '#e8a317', '#1baf7a', '#d23b3b'][i]}"/>`).join('');
-  return `<svg class="tp-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Preview of ${esc(t.name)}">
-    <rect width="${W}" height="${H}" rx="14" fill="#fbf7ef"/>
-    <rect width="${W}" height="34" rx="14" fill="#0a1128"/><rect y="20" width="${W}" height="14" fill="#0a1128"/>
-    <text x="16" y="22" fill="#c9a227" font-family="Georgia,serif" font-size="13" font-weight="700">${esc(t.name)}</text>
-    ${tiles.map(([l, v], i) => `<rect x="${20 + i * 110}" y="44" width="100" height="42" rx="8" fill="#fff" stroke="#e3dccb"/><text x="${70 + i * 110}" y="66" text-anchor="middle" font-family="Arial" font-size="14" font-weight="700" fill="${i === 0 ? c : '#0a1128'}">${esc(v)}</text><text x="${70 + i * 110}" y="80" text-anchor="middle" font-family="Arial" font-size="8" fill="#6b6f80">${esc(l)}</text>`).join('')}
-    ${bars.map((b, i) => `<rect x="${24 + i * 26}" y="${142 - b * 0.5}" width="16" height="${b * 0.5}" rx="2" fill="${c}" opacity="${0.55 + (i % 3) * 0.15}"/>`).join('')}
-    ${rows}
-  </svg>`;
+const formats = '<span class="tq-fmt"><b>X</b> Excel</span><span class="tq-fmt g"><b>▦</b> Google Sheets</span>';
+const buyBtn = (slug, label, cls = '') => `<button type="button" class="tq-buy ${cls}" data-buy="${esc(slug)}">${esc(label)}</button>`;
+const img = (f) => `/templates-img/${f}`;
+
+/* A spreadsheet window showing real pictures of the file's tabs; the tab
+   bar at the bottom switches between them (public/templates-shop.js). */
+export function sheetWindow(t, { large = false, eager = false } = {}) {
+  return `<figure class="tq-win${large ? ' large' : ''}" data-win style="--c:${t.colour}">
+      <div class="tq-win-bar"><i></i><i></i><i></i><span>${esc(t.file)}</span></div>
+      <div class="tq-win-view">${t.images.map(([tab, f], i) => `<a href="${img(f)}" target="_blank" rel="noopener" class="tq-shot${i ? '' : ' on'}" data-shot="${i}" aria-label="${esc(`${t.name}: ${tab} tab, full size`)}"><img src="${img(f)}" alt="${esc(`${t.name}, ${tab} tab`)}" loading="${eager && !i ? 'eager' : 'lazy'}" decoding="async"></a>`).join('')}</div>
+      <div class="tq-win-tabs" role="tablist">${t.images.map(([tab], i) => `<button type="button" role="tab" class="${i ? '' : 'on'}" data-tab="${i}">${esc(tab)}</button>`).join('')}<span class="tq-real">Real screens from the file</span></div>
+    </figure>`;
 }
 
-const formats = '<span class="tp-fmt">Excel</span><span class="tp-fmt">Google Sheets</span>';
-const buyBtn = (slug, label) => `<button type="button" class="pf-btn gold tp-buy" data-buy="${esc(slug)}">${esc(label)}</button>`;
-const PROMISES = [['⚡', 'Instant download', 'Your files are ready the moment you pay, with a link emailed to you.'], ['⇄', 'Excel and Google Sheets', 'Every template in both, with live prices in Google Sheets.'], ['↻', 'Free updates for life', 'Your download link always gives you the newest version.'], ['✓', '30-day promise', 'If a template doesn’t work as described and we can’t fix it, you get your money back.'], ['✉', 'Setup help', 'Reply to your receipt or write to hello@drmoneywise.com.'], ['◎', 'Linked to Dr MoneyWise', 'Investing templates link each company to its report card and Shariah check.']];
+const PROMISES = [['⚡', 'Instant download', 'Ready the moment you pay, with the link emailed to you.'], ['⇄', 'Excel and Google Sheets', 'One purchase, both formats.'], ['↻', 'Free updates for life', 'Your link always gives the newest version.'], ['✓', '30-day promise', 'If it doesn’t work as described and we can’t fix it, full refund.'], ['✉', 'Setup help', 'Write to hello@drmoneywise.com.'], ['◎', 'Linked to our research', 'Investing templates link each company to its report card.']];
 
 const FAQ = [
   ['How do I get my files?', 'Straight after paying you land on your download page, and the same link is emailed to you. Download the Excel file, or press “Make a copy” for Google Sheets.'],
+  ['Excel or Google Sheets: which should I use?', 'Either. Use Excel if you have it on your computer. Use Google Sheets if you want it free, on your phone too, with share prices filling in by themselves. You get both.'],
   ['Do I need to pay for anything else?', 'No subscription. Google Sheets is free with a Google account; Excel needs Microsoft Excel or the free Excel on the web.'],
-  ['Can I use them on my phone?', 'Yes. The Google Sheets copy works in the Google Sheets app, and Excel files open in the Excel app.'],
-  ['Do they work in any currency?', 'Yes. The templates show plain numbers, so use any currency you like.'],
-  ['Do I need a Dr MoneyWise membership?', 'No. Anyone can buy a template. Members and non-members pay the same price.'],
+  ['Do they work in any currency?', 'Yes. The templates use plain numbers, so use any currency you like.'],
+  ['Do I need a Dr MoneyWise membership?', 'No. Anyone can buy a template, and everyone pays the same price.'],
+  ['Can I get a refund?', 'If a template doesn’t work as described and we can’t fix it, we refund you in full within 30 days. Because files can’t be returned once downloaded, we don’t refund a change of mind.'],
   ['What if I need help?', 'Reply to your receipt email or write to hello@drmoneywise.com and we’ll help you set up.'],
-  ['Can I get a refund?', 'If a template doesn’t work as described and we can’t fix it, we refund you in full within 30 days. Because files can’t be returned once downloaded, we don’t offer refunds for a change of mind.'],
   ['Is this financial advice?', 'No. The templates help you organise your own numbers and plans; the decisions are yours.'],
 ];
-const faqHtml = () => `<div class="tp-faq">${FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>`;
-const buyScript = `<script>
-document.addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-buy]'); if (!b) return;
-  b.disabled = true; const t = b.textContent; b.textContent = 'Opening secure checkout…';
-  let tok = ''; try { tok = JSON.parse(localStorage.getItem('drmoneywise-session') || '{}').token || ''; } catch (x) {}
-  try {
-    const r = await fetch('/api/templates/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { 'x-session-token': tok } : {}) }, body: JSON.stringify({ slug: b.dataset.buy }) });
-    const d = await r.json(); if (!r.ok || !d.url) throw new Error(d.error || 'Please try again.');
-    location.href = d.url;
-  } catch (err) { b.disabled = false; b.textContent = t; alert('Sorry, checkout could not open: ' + err.message); }
-});
-</script>`;
+const faqHtml = () => `<div class="tq-faq">${FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>`;
+const shopScript = '<script src="/templates-shop.js" defer></script>';
 
-function card(t) {
-  return `<article class="tp-card" style="--c:${t.colour}">
-      <a href="/templates/${t.slug}" class="tp-pic" aria-label="${esc(t.name)}">${previewSvg(t)}</a>
-      <div class="tp-body">
-        <div class="tp-tags"><span class="tp-group">${esc(t.group)}</span>${formats}</div>
+/* One template as a wide row: real screens on one side, the sell on the other */
+function showcase(t, i) {
+  return `<article class="tq-row${i % 2 ? ' flip' : ''}" id="${t.slug}" style="--c:${t.colour}">
+      ${sheetWindow(t)}
+      <div class="tq-copy">
+        <p class="tq-goal">“${esc(t.goal)}”</p>
         <h3><a href="/templates/${t.slug}">${esc(t.name)}</a></h3>
-        <p>${esc(t.short)}</p>
-        <div class="tp-foot"><b class="tp-price">${$(t.price)}</b><a class="pf-btn ghost" href="/templates/${t.slug}">Details</a>${buyBtn(t.slug, `Buy now · ${$(t.price)}`)}</div>
+        <p class="tq-short">${esc(t.short)}</p>
+        <ul class="tq-ticks">${t.features.slice(0, 3).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+        <div class="tq-formats">${formats}<span class="tq-tabcount">${t.tabs.length} tabs</span></div>
+        <div class="tq-actions"><span class="tq-price">${$(t.price)}</span>${buyBtn(t.slug, 'Buy and download')}<a class="tq-more" href="/templates/${t.slug}">Look inside →</a></div>
       </div>
     </article>`;
 }
@@ -81,36 +62,45 @@ export function renderTemplatesShop(origin) {
     title: 'Budget and investing spreadsheet templates (Excel and Google Sheets) | Dr MoneyWise',
     description: 'Budget, portfolio rebalancing, dividend income and halal investing and zakat templates for Excel and Google Sheets. Instant download, no subscription, free updates.',
     canonical: `${origin}/templates`,
-    jsonLd: { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: TEMPLATES.map((t, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'Product', name: t.name, description: t.short, url: `${origin}/templates/${t.slug}`, offers: { '@type': 'Offer', price: t.price.toFixed(2), priceCurrency: 'USD', availability: 'https://schema.org/InStock' } } })) },
+    jsonLd: { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: TEMPLATES.map((t, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'Product', name: t.name, description: t.short, image: `${origin}${img(t.images[0][1])}`, url: `${origin}/templates/${t.slug}`, offers: { '@type': 'Offer', price: t.price.toFixed(2), priceCurrency: 'USD', availability: 'https://schema.org/InStock' } } })) },
   });
   const saved = listValue() - BUNDLE.price;
   const body = `
-    <section class="block tp-page">
-      <div class="tp-hero">
-        <div><span class="tp-eyebrow">Budgeting and investing templates</span>
-          <h1>Know your numbers. Decide before the money moves.</h1>
-          <p>Spreadsheets that do the maths for you: fill in your own numbers and plans, and see where you stand at a glance. For Excel and Google Sheets, with a Start Here guide inside each one.</p>
-          <div class="tp-hero-points"><span>Instant download</span><span>No subscription</span><span>Free updates</span></div>
-          <a class="pf-btn gold" href="#shop">See the templates</a></div>
-        <div class="tp-hero-pic">${previewSvg(TEMPLATES[3], true)}</div>
+    <section class="block tq-page">
+      <div class="tq-hero">
+        <div class="tq-hero-copy">
+          <p class="tq-kicker">Dr MoneyWise templates</p>
+          <h1>Spreadsheets that do the maths, so you make the decisions.</h1>
+          <p>Ready-built files for budgeting, investing and halal investing. Type in your own numbers and they show you what’s left, what’s off target and what to do next.</p>
+          <div class="tq-stats"><div><b>${TEMPLATES.length}</b><span>templates</span></div><div><b>2</b><span>formats each</span></div><div><b>${$(Math.min(...TEMPLATES.map((t) => t.price)))}</b><span>from</span></div></div>
+          <div class="tq-hero-btns"><a class="tq-buy" href="#pick">Find your template</a>${buyBtn(BUNDLE.slug, `All five for ${$(BUNDLE.price)}`, 'ghost')}</div>
+        </div>
+        <div class="tq-hero-stack" aria-hidden="true">
+          <img src="${img(TEMPLATES[3].images[0][1])}" alt="" class="s1" loading="eager">
+          <img src="${img(TEMPLATES[1].images[0][1])}" alt="" class="s2" loading="eager">
+          <img src="${img(TEMPLATES[2].images[0][1])}" alt="" class="s3" loading="eager">
+        </div>
       </div>
 
-      <div class="tp-promises">${PROMISES.map(([i, h, p]) => `<div><i>${i}</i><b>${esc(h)}</b><span>${esc(p)}</span></div>`).join('')}</div>
-
-      <h2 id="shop">The templates</h2>
-      <div class="tp-grid">${TEMPLATES.map(card).join('')}</div>
-
-      <div class="tp-bundle">
-        <div><span class="tp-eyebrow">Best value</span><h2>${esc(BUNDLE.name)}</h2><p>${esc(BUNDLE.short)} Bought separately they cost ${$(listValue())}: you save ${$(saved)}.</p>
-          <ul>${TEMPLATES.map((t) => `<li><a href="/templates/${t.slug}">${esc(t.name)}</a></li>`).join('')}</ul></div>
-        <div class="tp-bundle-buy"><b class="tp-price">${$(BUNDLE.price)}</b><s>${$(listValue())}</s>${buyBtn(BUNDLE.slug, `Buy all five · ${$(BUNDLE.price)}`)}</div>
+      <div class="tq-pick" id="pick"><h2>What do you want to sort out?</h2>
+        <div>${TEMPLATES.map((t) => `<a href="#${t.slug}" style="--c:${t.colour}"><span>${esc(t.goal)}</span><b>${esc(t.name)} · ${$(t.price)}</b></a>`).join('')}</div>
       </div>
 
-      <h2>Good questions</h2>
+      <div class="tq-rows">${TEMPLATES.map(showcase).join('')}</div>
+
+      <div class="tq-bundle">
+        <div class="tq-bundle-copy"><p class="tq-kicker">Best value</p><h2>Get all five for ${$(BUNDLE.price)}</h2><p>Every template in the shop, with future updates, for less than the price of three. Bought one by one: ${$(listValue())}. You save ${$(saved)}.</p></div>
+        <div class="tq-bundle-thumbs">${TEMPLATES.map((t) => `<img src="${img(t.images[0][1])}" alt="${esc(t.name)}" loading="lazy">`).join('')}</div>
+        <div class="tq-bundle-buy"><s>${$(listValue())}</s><span class="tq-price">${$(BUNDLE.price)}</span>${buyBtn(BUNDLE.slug, 'Buy all five')}</div>
+      </div>
+
+      <div class="tq-promises">${PROMISES.map(([i, h, p]) => `<div><i>${i}</i><b>${esc(h)}</b><span>${esc(p)}</span></div>`).join('')}</div>
+
+      <h2>Questions</h2>
       ${faqHtml()}
       <p class="pf-sub">Templates are tools to organise your own money. They are not financial, tax or religious advice. Payments are handled securely by Stripe.</p>
-    </section>${buyScript}`;
-  return pageShell({ head, body, active: 'tools' });
+    </section>${shopScript}`;
+  return pageShell({ head, body, active: 'templates' });
 }
 
 export function renderTemplateDetail(origin, slug, query = {}) {
@@ -120,41 +110,42 @@ export function renderTemplateDetail(origin, slug, query = {}) {
     title: `${t.name}: ${t.group.toLowerCase()} template for Excel and Google Sheets | Dr MoneyWise`,
     description: `${t.short} Instant download, Excel and Google Sheets, free updates. ${$(t.price)}.`,
     canonical: `${origin}/templates/${t.slug}`,
-    jsonLd: { '@context': 'https://schema.org', '@type': 'Product', name: t.name, description: t.short, brand: { '@type': 'Brand', name: 'Dr MoneyWise' }, offers: { '@type': 'Offer', price: t.price.toFixed(2), priceCurrency: 'USD', availability: 'https://schema.org/InStock', url: `${origin}/templates/${t.slug}` } },
+    image: `${origin}${img(t.images[0][1])}`,
+    jsonLd: { '@context': 'https://schema.org', '@type': 'Product', name: t.name, description: t.short, image: `${origin}${img(t.images[0][1])}`, brand: { '@type': 'Brand', name: 'Dr MoneyWise' }, offers: { '@type': 'Offer', price: t.price.toFixed(2), priceCurrency: 'USD', availability: 'https://schema.org/InStock', url: `${origin}/templates/${t.slug}` } },
   });
   const others = TEMPLATES.filter((x) => x.slug !== slug);
   const body = `
-    <section class="block tp-page" style="--c:${t.colour}">
+    <section class="block tq-page" style="--c:${t.colour}">
       <p class="nl-back"><a href="/templates">← All templates</a></p>
       ${query.checkout === 'cancelled' ? '<p class="note-box">Checkout was cancelled, so nothing was charged. You can try again whenever you like.</p>' : ''}
-      <div class="tp-detail">
-        <div class="tp-detail-pic">${previewSvg(t, true)}</div>
-        <div>
-          <div class="tp-tags"><span class="tp-group">${esc(t.group)}</span>${formats}</div>
+      <div class="tq-detail">
+        <div class="tq-detail-main">
+          <p class="tq-goal">“${esc(t.goal)}”</p>
           <h1>${esc(t.name)}</h1>
-          <p class="tp-lead">${esc(t.short)}</p>
-          <div class="tp-buybox"><b class="tp-price">${$(t.price)}</b>${buyBtn(t.slug, `Buy now · ${$(t.price)}`)}<span>Instant download · No subscription · Free updates</span></div>
-          <h2>What it does for you</h2>
-          <ul class="tp-ticks">${t.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
-          <p><b>Made for:</b> ${esc(t.forWho)}</p>
+          <p class="tq-short big">${esc(t.short)}</p>
+          ${sheetWindow(t, { large: true, eager: true })}
         </div>
+        <aside class="tq-buycard">
+          <span class="tq-price">${$(t.price)}</span>
+          <p>One-off payment · no subscription</p>
+          ${buyBtn(t.slug, 'Buy and download', 'wide')}
+          <ul class="tq-mini"><li>Excel <b>and</b> Google Sheets</li><li>Instant download, link emailed</li><li>Free updates for life</li><li>Start Here guide inside</li><li>30-day promise</li></ul>
+          <div class="tq-or">or ${buyBtn(BUNDLE.slug, `get all five for ${$(BUNDLE.price)}`, 'link')}</div>
+        </aside>
       </div>
 
-      <h2>What’s inside</h2>
-      <div class="tp-tabs">${t.tabs.map(([n, d], i) => `<div><span>${i + 1}</span><b>${esc(n)}</b><p>${esc(d)}</p></div>`).join('')}</div>
+      <div class="tq-two">
+        <div><h2>What it does for you</h2><ul class="tq-ticks">${t.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul><p><b>Made for:</b> ${esc(t.forWho)}</p></div>
+        <div><h2>Inside the file</h2><ol class="tq-inside">${t.tabs.map(([n, d]) => `<li><b>${esc(n)}</b><span>${esc(d)}</span></li>`).join('')}</ol></div>
+      </div>
 
-      <h2>What you get</h2>
-      <div class="tp-promises four">${PROMISES.slice(0, 4).map(([i, h, p]) => `<div><i>${i}</i><b>${esc(h)}</b><span>${esc(p)}</span></div>`).join('')}</div>
-
-      <div class="tp-bundle small"><div><b>Want them all?</b> ${esc(BUNDLE.name)} for ${$(BUNDLE.price)} instead of ${$(listValue())}.</div>${buyBtn(BUNDLE.slug, `Buy all five · ${$(BUNDLE.price)}`)}</div>
-
-      <h2>Good questions</h2>
+      <h2>Questions</h2>
       ${faqHtml()}
 
       <h2>More templates</h2>
-      <div class="tp-grid">${others.map(card).join('')}</div>
-    </section>${buyScript}`;
-  return pageShell({ head, body, active: 'tools' });
+      <div class="tq-mini-grid">${others.map((o) => `<a href="/templates/${o.slug}" style="--c:${o.colour}"><img src="${img(o.images[0][1])}" alt="${esc(o.name)}" loading="lazy"><b>${esc(o.name)}</b><span>${$(o.price)}</span></a>`).join('')}</div>
+    </section>${shopScript}`;
+  return pageShell({ head, body, active: 'templates' });
 }
 
 /* The buyer's download page (also shown straight after paying) */
@@ -169,7 +160,7 @@ export function downloadPageHtml(origin, order, sheets, { justPaid = false } = {
       </div>
       <div class="tp-dl">${items.map((t) => `
         <article style="--c:${t.colour}">
-          <div class="tp-dl-pic">${previewSvg(t)}</div>
+          <div class="tp-dl-pic"><img src="/templates-img/${t.images[0][1]}" alt="" loading="lazy"></div>
           <div>
             <h2>${esc(t.name)}</h2>
             <div class="tp-dl-btns">

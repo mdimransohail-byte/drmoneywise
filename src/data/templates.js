@@ -9,7 +9,7 @@
 
 export const TEMPLATES = [
   {
-    slug: 'simple-budget', name: 'The Simple Budget', group: 'Budgeting', price: 7.99, colour: '#1baf7a',
+    slug: 'simple-budget', images: [['Budget', 'simple-budget-1.webp'], ['History', 'simple-budget-2.webp']], goal: 'I want to stop running out before payday', name: 'The Simple Budget', group: 'Budgeting', price: 7.99, colour: '#1baf7a',
     short: 'Plan every payday in a few minutes and always know what is left to spend, in total and per day.',
     file: 'dmw-simple-budget.xlsx',
     tabs: [['Budget', 'This pay period: money in, your plan by category, spent, left and a status for each'], ['Spending', 'A quick log: date, category, amount, note'], ['History', 'Spending by category for every month of the year']],
@@ -17,7 +17,7 @@ export const TEMPLATES = [
     forWho: 'Anyone starting to budget, or who wants a calm, five-minutes-a-week system.',
   },
   {
-    slug: 'complete-budget', name: 'The Complete Budget', group: 'Budgeting', price: 17.99, colour: '#2a78d6',
+    slug: 'complete-budget', images: [['Dashboard', 'complete-budget-1.webp'], ['Debts', 'complete-budget-2.webp'], ['Year View', 'complete-budget-3.webp']], goal: 'I want my bills, goals and debts under control', name: 'The Complete Budget', group: 'Budgeting', price: 17.99, colour: '#2a78d6',
     short: 'Income, bills with due dates, a budget for every category, savings goals and a debt payoff plan, all in one file.',
     file: 'dmw-complete-budget.xlsx',
     tabs: [['Dashboard', 'Money in, planned, spent, left, left per week, bills still to pay, goals and debt'], ['Income', 'Any pay frequency, turned into a monthly amount'], ['Bills', 'Due days, monthly, quarterly or yearly; which are due this month and the next due date'], ['Budget', 'Monthly budget per category, spent, left and left per week'], ['Spending', 'Your spending log'], ['Savings Goals', 'Progress and the amount to put aside each month'], ['Debts', 'Smallest-first or highest-interest-first payoff order, months to clear and interest cost'], ['Year View', 'Every category for every month, with a chart']],
@@ -25,7 +25,7 @@ export const TEMPLATES = [
     forWho: 'Households and anyone with several bills, goals or debts to keep on top of.',
   },
   {
-    slug: 'portfolio-rebalancer', name: 'Portfolio Rebalancer', group: 'Investing', price: 14.99, colour: '#6250d6',
+    slug: 'portfolio-rebalancer', images: [['Dashboard', 'portfolio-rebalancer-2.webp'], ['Targets', 'portfolio-rebalancer-1.webp']], goal: 'I want my investments to stay on plan', name: 'Portfolio Rebalancer', group: 'Investing', price: 14.99, colour: '#6250d6',
     short: 'See everything you own in one place, compare it with your target mix, and get the exact amounts to buy or sell.',
     file: 'dmw-portfolio-rebalancer.xlsx',
     tabs: [['Dashboard', 'Your mix today against your target, in charts'], ['Holdings', 'Every investment, its value and share of your portfolio, with a link to its Dr MoneyWise report card'], ['Targets', 'Target mix, how far off each part is, and the amount to buy or sell'], ['New Money', 'Where to put new money so you rebalance without selling']],
@@ -33,7 +33,7 @@ export const TEMPLATES = [
     forWho: 'Investors with more than a few holdings who want a simple, disciplined way to stay on plan.',
   },
   {
-    slug: 'dividend-income-tracker', name: 'Dividend Income Tracker', group: 'Investing', price: 24.99, colour: '#c9a227',
+    slug: 'dividend-income-tracker', images: [['Dashboard', 'dividend-income-tracker-2.webp'], ['Calendar', 'dividend-income-tracker-1.webp']], goal: 'I want to live off dividends one day', name: 'Dividend Income Tracker', group: 'Investing', price: 24.99, colour: '#c9a227',
     short: 'Know what your dividends really pay: income per holding, a 12-month calendar, a payment log, history and a 30-year snowball.',
     file: 'dmw-dividend-income-tracker.xlsx',
     tabs: [['Dashboard', 'Yearly and monthly income, yield, yield on cost, progress to your goal and a chart'], ['Holdings', 'Income, yield and yield on cost for each holding, with live prices in Google Sheets'], ['Calendar', 'Expected income from each holding in each month, with the lightest month shaded'], ['Dividend Log', 'Every payment, tax withheld and whether you reinvested'], ['History', 'What you received by month and year, with growth on last year'], ['Snowball', '30-year projection with reinvesting, monthly additions, dividend growth and tax']],
@@ -41,7 +41,7 @@ export const TEMPLATES = [
     forWho: 'Income investors building a stream of dividends for today or for retirement.',
   },
   {
-    slug: 'halal-portfolio-zakat', name: 'Halal Portfolio and Zakat Tracker', group: 'Halal investing', price: 19.99, colour: '#0f8a76',
+    slug: 'halal-portfolio-zakat', images: [['Zakat', 'halal-portfolio-zakat-1.webp'], ['Giving', 'halal-portfolio-zakat-2.webp']], goal: 'I want to invest halal and work out zakat', name: 'Halal Portfolio and Zakat Tracker', group: 'Halal investing', price: 19.99, colour: '#0f8a76',
     short: 'Each holding’s Shariah status and check date, purification of dividends, a full zakat calculator with the main rulings, and a giving log.',
     file: 'dmw-halal-portfolio-zakat.xlsx',
     tabs: [['Holdings', 'Status under the standard you follow, last checked date, and purification due on this year’s dividends'], ['Purification Log', 'Each dividend, the part to give and whether you have given it'], ['Zakat', 'Savings, gold, jewellery, crypto, shares, pensions, property and business, with your choice of rulings'], ['Zakat History', 'Each year’s zakat due and paid'], ['Giving', 'Every zakat, purification and sadaqah payment, totalled by year']],

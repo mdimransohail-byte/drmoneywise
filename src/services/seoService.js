@@ -577,6 +577,7 @@ const NAV = [
   ['markets', '/markets', 'Markets'],
   ['property', '/property', 'Property'],
   ['tools', '/tools', 'Tools'],
+  ['templates', '/templates', 'Templates'],
   ['forum', '/forum', 'Forum'],
   ['membership', '/membership', 'Membership'],
 ];
@@ -584,7 +585,7 @@ const TAGLINE = 'Become financially healthy, wealthy and wise.';
 
 export function siteHeader(active = '') {
   const links = NAV.filter(([id]) => id !== 'forum' || isForumEnabled())
-    .map(([id, href, label]) => `<a href="${href}"${id === active ? ' aria-current="page"' : ''}>${label}</a>`)
+    .map(([id, href, label]) => `<a href="${href}"${id === 'templates' ? ' class="nav-shop"' : ''}${id === active ? ' aria-current="page"' : ''}>${label}</a>`)
     .join('\n          ');
   return `<header class="site-header">
       <div class="wrap bar">
