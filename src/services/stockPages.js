@@ -350,6 +350,7 @@ export async function renderStockPage(origin, rawTicker) {
           <div>
             <h1 style="font-size:38px;margin:0 0 6px">${esc(name)} <span class="pick-ticker" style="font-size:18px">${esc(ticker)}</span></h1>
             ${company.industry ? `<p class="pick-kind" style="font-size:17px">${esc(company.industry)}</p>` : ''}
+            ${addToListsHtml(ticker, name)}
             <div class="plain-box">
               <h2>In simple terms</h2>
               <p>${esc(plainEnglishSummary(company))}</p>
@@ -386,7 +387,7 @@ export async function renderStockPage(origin, rawTicker) {
 
       <section class="block">
         ${company.revenue.length ? yearBarsHtml({ title: 'Sales each year', subtitle: 'Money coming in from customers', series: last6(company.revenue), format: short, source }) : ''}
-        ${company.netIncome.length ? yearBarsHtml({ title: 'Profit each year', subtitle: 'What was left after all costs (losses show as zero)', series: last6(company.netIncome), format: short, source }) : ''}
+        ${company.netIncome.length ? yearBarsHtml({ title: 'Profit each year', subtitle: 'What was left after all costs. Losses show in red, below the line.', series: last6(company.netIncome), format: short, source }) : ''}
         ${company.dividendsPerShare.length ? yearBarsHtml({ title: 'Dividend per share each year', subtitle: 'Cash paid to shareholders for each share they own', series: company.dividendsPerShare, format: (v) => `$${v.toFixed(2)}`, source }) : ''}
       </section>
 
@@ -555,4 +556,19 @@ export async function stockSitemapEntries(origin) {
     ...Object.keys(companies || {}).map((ticker) => ({ loc: `${origin}/stock/${encodeURIComponent(ticker)}`, lastmod: day, priority: '0.6' })),
     ...Object.values(extra).filter((c) => !companies?.[c.ticker]).map((c) => ({ loc: `${origin}/stock/${encodeURIComponent(c.ticker)}`, lastmod: String(c.updatedAt || day).slice(0, 10), priority: '0.4' })),
   ];
+}
+
+/* "Add to watchlist" and "Add to portfolio" on every company page (public/addto.js) */
+function addToListsHtml(ticker, name) {
+  return `<div class="addto" data-addto data-ticker="${esc(ticker)}" data-name="${esc(name)}">
+      <button type="button" class="addto-btn" data-addto-watch>☆ Add to watchlist</button>
+      <button type="button" class="addto-btn" data-addto-port>▤ Add to portfolio</button>
+      <form class="addto-form" data-addto-form hidden>
+        <label><span>Number of shares</span><input type="number" name="shares" min="0" step="any" inputmode="decimal" placeholder="optional"></label>
+        <label><span>Price paid per share (US$)</span><input type="number" name="buyPrice" min="0" step="any" inputmode="decimal" placeholder="optional"></label>
+        <button type="submit" class="pf-btn gold">Add ${esc(ticker)}</button><button type="button" class="pf-btn ghost" data-addto-cancel>Cancel</button>
+      </form>
+      <p class="add-note" role="status"></p>
+    </div>
+    <script src="/addto.js" defer></script>`;
 }

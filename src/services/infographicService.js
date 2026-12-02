@@ -217,19 +217,40 @@ export function rankingBarsHtml({ title, subtitle = '', rows = [], accent = 'nav
 }
 
 export function yearBarsHtml({ title, subtitle = '', series = [], format = (v) => String(v), source = '', accent = 'navy' }) {
-  const max = Math.max(...series.map((row) => Math.max(row.value, 0)), 0) || 1;
   const n = series.length;
   const step = Math.ceil(n / 7);
+  const posMax = Math.max(...series.map((row) => Math.max(row.value, 0)), 0);
+  const negMax = Math.max(...series.map((row) => Math.max(-row.value, 0)), 0);
+  const table = `<table class="sr-only"><caption>${esc(title)}</caption>${series.map((row) => `<tr><th>${row.year}</th><td>${esc(format(row.value))}</td></tr>`).join('')}</table>`;
+  const yearOf = (row, i) => (i === n - 1 || (i % step === 0 && n - 1 - i >= step) ? row.year : '');
+
+  // Any year below zero (a loss): bars grow up from a zero line for gains and
+  // down from it, in red, for losses.
+  if (negMax > 0) {
+    const total = posMax + negMax;
+    const zero = (posMax / total) * 100; // zero line, % from the top
+    const cols = series.map((row, i) => {
+      const h = Math.max((Math.abs(row.value) / total) * 100, row.value ? 1 : 0);
+      const neg = row.value < 0;
+      const show = i === 0 || i === n - 1;
+      const pos = neg ? `top:${zero.toFixed(1)}%;height:${h.toFixed(1)}%` : `bottom:${(100 - zero).toFixed(1)}%;height:${h.toFixed(1)}%`;
+      return `<div class="ig-col${i === n - 1 ? ' latest' : ''}" title="${esc(`${row.year}: ${format(row.value)}`)}">
+        <span class="ig-col-bar${neg ? ' neg' : accent === 'gold' ? ' gold' : ''}" style="${pos}">${show ? `<span class="ig-col-val${neg ? ' below' : ''}">${esc(format(row.value))}</span>` : ''}</span>
+        <span class="ig-col-year">${yearOf(row, i)}</span>
+      </div>`;
+    }).join('');
+    return figureWrap(`<div class="ig-years has-neg" aria-hidden="true"><span class="ig-zero" style="top:${zero.toFixed(1)}%"><em>0</em></span>${cols}</div>${table}`, { title, subtitle, source });
+  }
+
+  const max = posMax || 1;
   const cols = series.map((row, i) => {
     const pct = Math.max((Math.max(row.value, 0) / max) * 100, row.value > 0 ? 1 : 0);
     const show = i === 0 || i === n - 1;
-    const yearLabel = i === n - 1 || (i % step === 0 && n - 1 - i >= step) ? row.year : '';
     return `<div class="ig-col${i === n - 1 ? ' latest' : ''}" title="${esc(`${row.year}: ${format(row.value)}`)}">
         <span class="ig-col-bar${accent === 'gold' ? ' gold' : ''}" style="height:${pct.toFixed(1)}%">${show ? `<span class="ig-col-val">${esc(format(row.value))}</span>` : ''}</span>
-        <span class="ig-col-year">${yearLabel}</span>
+        <span class="ig-col-year">${yearOf(row, i)}</span>
       </div>`;
   }).join('');
-  const table = `<table class="sr-only"><caption>${esc(title)}</caption>${series.map((row) => `<tr><th>${row.year}</th><td>${esc(format(row.value))}</td></tr>`).join('')}</table>`;
   return figureWrap(`<div class="ig-years" aria-hidden="true">${cols}</div>${table}`, { title, subtitle, source });
 }
 
