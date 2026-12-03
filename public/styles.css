@@ -2953,3 +2953,20 @@ body.has-ad-strip { padding-bottom: 52px; }
 .gi-cbf { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; font-weight: 800; font-size: 11px; box-sizing: border-box; }
 .gi-cb-badge { position: absolute; top: 10px; right: 14px; }
 @media (max-width: 620px) { .gi-cbox { grid-template-columns: auto 1fr; } .gi-cbox .gi-home-go { grid-column: 1 / -1; text-align: center; } }
+
+/* Homepage scorecard card v2: explanation, named faces, top scorer */
+.gi-home { grid-template-columns: 1fr auto auto; }
+.gi-home-text strong { font-size: 21px; line-height: 1.25; }
+.gi-home-text > span:not(.gi-home-row) { display: block; max-width: 640px; }
+.gi-home-row { gap: 14px; margin-top: 10px; }
+.gi-hm { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; }
+.gi-hm > b { bottom: 14px; }
+.gi-hm small { color: #fff; font-size: 11px; font-weight: 700; }
+.gi-hmf { width: 46px; height: 46px; }
+.gi-home-top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); }
+.gi-home-top span { display: flex; flex-direction: column; }
+.gi-home-top small { color: #ffd166; font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+.gi-home-top b { color: #fff; font-size: 17px; } .gi-home-top i { font-style: normal; color: #dfe4f5; font-size: 13px; }
+@media (max-width: 1100px) { .gi-home { grid-template-columns: 1fr auto; } .gi-home-go { grid-column: 1 / -1; justify-self: start; } }
+@media (max-width: 620px) { .gi-home { grid-template-columns: 1fr; } .gi-home-top { justify-self: stretch; } .gi-home-go { justify-self: stretch; } }
+@media (max-width: 620px) { .gi-home-row { gap: 6px; } .gi-hmf { width: 40px; height: 40px; } .gi-hm small { font-size: 10px; } }

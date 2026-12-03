@@ -191,22 +191,27 @@ export async function companyBoxHtml(ticker, name) {
   const faces = `<span class="gi-cb-faces">${INVESTORS.map((i) => face(i, photos, 'gi-cbf')).join('')}</span>`;
   return `<section class="block"><a class="gi-cbox" href="/great-investors/${encodeURIComponent(t)}">
         ${r ? dial(r.overall, 76) : faces}
-        <div><em>Great Investors Scorecard</em><strong>${r ? `${esc(name)} scores ${r.overall ?? '–'}/100: ${esc(r.verdict)}` : `Would Buffett, Munger or Lynch buy ${esc(name)}?`}</strong>
+        <div><em>Great Investors Scorecard</em><strong>${r ? `${esc(name)} scores ${r.overall ?? '–'}/100 (${esc(r.verdict)}) against six great investors’ rules` : `Would Buffett, Munger or Lynch buy ${esc(name)}?`}</strong>
         <span>${r ? r.investors.map((i) => `<i class="gi-mini" style="background:${i.colour}">${esc(i.name.split(' ').pop())} ${i.score ?? '–'}</i>`).join(' ') : 'Scored against six great investors’ rules: P/E, debt, profits, sales growth and more.'}</span></div>
         <b class="gi-home-go">${r ? 'See every check →' : 'See its scores →'}</b>${r ? '' : '<span class="members-badge gi-cb-badge">Regular</span>'}
       </a></section>`;
 }
 
-/** Small card for the homepage */
+/** Small card for the homepage: what the scorecard is, the six investors' faces, this month's top scorer */
 export async function homeCardHtml() {
   const { stockOfTheMonth } = await import('./greatInvestorsService.js');
   const [r, photos] = await Promise.all([stockOfTheMonth().catch(() => null), investorPhotos().catch(() => ({}))]);
-  const faces = `<span class="gi-home-faces">${INVESTORS.map((i) => face(i, photos, 'gi-hmf')).join('')}</span>`;
-  if (!r) return `<a class="gi-home" href="/great-investors">${faces}<div><em>Great Investors Scorecard</em><strong>Would Buffett buy it?</strong><span>Companies scored against six great investors’ rules.</span></div><b class="gi-home-go">See the scores →</b></a>`;
+  const faces = INVESTORS.map((inv) => {
+    return `<span class="gi-hm" title="${esc(inv.name)}">${face(inv, photos, 'gi-hmf')}<small>${esc(inv.name.split(' ').pop())}</small></span>`;
+  }).join('');
   return `<a class="gi-home" href="/great-investors">
-            ${dial(r.overall, 84)}
-            <div><em>Great Investors Scorecard · ${new Date(r.updatedAt).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</em><strong>Top scorer: ${esc(r.name)} (${esc(r.ticker)})</strong>
-            <span class="gi-home-row">${INVESTORS.map((inv) => { const sc = r.investors.find((x) => x.id === inv.id)?.score; return `<span class="gi-hm" title="${esc(inv.name)}">${face(inv, photos, 'gi-hmf')}<b style="background:${verdictColour(sc ?? null)}">${sc ?? '–'}</b></span>`; }).join('')}</span></div>
+            <div class="gi-home-text">
+              <em>Great Investors Scorecard${r ? ` · ${new Date(r.updatedAt).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}` : ''}</em>
+              <strong>Stocks rated the way Buffett, Munger and other great investors pick them</strong>
+              <span>Each company is checked against the published rules of six famous investors: price (P/E), debt, profits, sales growth and more. Every rule is scored, then averaged into one score out of 100.</span>
+              <span class="gi-home-row">${faces}</span>
+            </div>
+            ${r ? `<div class="gi-home-top">${dial(r.overall, 84)}<span><small>Top scorer this month</small><b>${esc(r.name)}</b><i>${esc(r.ticker)} · ${esc(r.verdict)}</i></span></div>` : ''}
             <b class="gi-home-go">See all scores →</b>
           </a>`;
 }
