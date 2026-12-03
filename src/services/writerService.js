@@ -1,5 +1,10 @@
 import { updateStore } from './storeService.js';
 
+/* Copyright safety: added to every writing request. Facts and figures are
+   free to use; other people's sentences, song lyrics, poems and long quotes
+   are not. A short quote (under 15 words) with the speaker named is fine. */
+const ORIGINALITY_RULE = 'Originality rules (must follow): write everything in your own words. Never copy or closely paraphrase sentences from news articles, books, websites or other writers. Do not reproduce song lyrics, poems or passages from books. At most one short quotation (under 15 words) per piece, in quotation marks, with the speaker or source named. Facts and figures may be used, but describe them in your own words.';
+
 /* ════════════════════════════════════════════════════════════════════════
    WRITER ROTATION — fixed order, not admin-configurable
    ───────────────────────────────────────────────────────────────────────
@@ -419,6 +424,8 @@ async function requestStructuredWriting(writer, prompt) {
     return null;
   }
 
+  // Copyright: every piece must be our own writing (added to every request)
+  prompt = `${prompt}\n\n${ORIGINALITY_RULE}`;
   try {
     if (writer.provider === 'openai') {
       return await callOpenAI(writer.model, prompt);

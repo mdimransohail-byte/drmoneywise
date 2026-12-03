@@ -319,7 +319,7 @@ export const INFO_PAGES = {
         heading: 'The community forum',
         paragraphs: [
           'Anyone with a free account may ask questions in the forum; paying members may also reply and edit their own posts. You are responsible for what you post. Posts are your own views, not advice from Dr MoneyWise.',
-          'Do not post anything unlawful, abusive, misleading, promotional or private (including links, contact details and personal information), and do not encourage others to buy or sell specific investments or promise returns. See the forum rules at /forum/rules.',
+          'Do not post anything unlawful, abusive, misleading, promotional or private (including links, contact details and personal information), or anything copied from others (articles, paid research, books or images), and do not encourage others to buy or sell specific investments or promise returns. See the forum rules at /forum/rules.',
           'Posts are checked by our moderators, who may hold, edit or remove any post and suspend accounts that break these terms or the forum rules. By posting you allow us to show your post (with your first name and the initial of your surname) on the site.',
         ],
       },
@@ -328,6 +328,14 @@ export const INFO_PAGES = {
         paragraphs: [
           'Everything on the site is for education only and is not advice (see the Disclaimer). Content, design and the Dr MoneyWise name belong to us or our licensors.',
           'Some pages show labelled adverts or partner offers. Any purchase you make from another company is between you and that company, under its own terms.',
+        ],
+      },
+      {
+        heading: 'Copyright, photos and reporting a problem',
+        paragraphs: [
+          'Our lessons, explainers, scores and tools are our own work. Company and economic figures come from official public sources, credited on each page. Photos are from free libraries that allow commercial use (Pexels and Wikimedia Commons) and are credited to their photographers; company logos are provided by Logo.dev; charts and price widgets are provided by TradingView.',
+          'Names of companies, investors, books and products are used only to identify them. Their owners have not reviewed or endorsed Dr MoneyWise.',
+          'We respect other people’s rights. If you believe something on the site uses your work without permission, email hello@drmoneywise.com with the page link and the work concerned. We will look into it promptly and remove it if it should not be there.',
         ],
       },
       {

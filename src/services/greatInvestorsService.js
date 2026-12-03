@@ -161,7 +161,7 @@ export const INVESTORS = [
   },
   {
     id: 'greenblatt', name: 'Joel Greenblatt', colour: '#c9a227', short: 'Good companies at bargain prices',
-    idea: 'His “magic formula”: rank companies by how much they earn on the money they use (return on capital) and how cheaply you can buy those earnings (earnings yield). Buy the best of both.',
+    idea: 'From The Little Book That Still Beats the Market: rank companies by how much they earn on the money they use (return on capital) and how cheaply you can buy those earnings (earnings yield). Buy the best of both.',
     source: ['The Little Book That Still Beats the Market', 'https://www.magicformulainvesting.com/'],
     checks: [
       ['Earnings yield', 'Operating profit ÷ (market value + debt − cash) of 8% or more', (f) => f.earningsYield, (v) => band(v, 8, 5), p1],
@@ -171,7 +171,7 @@ export const INVESTORS = [
   },
   {
     id: 'minervini', name: 'Mark Minervini', colour: '#eb6834', short: 'Strong companies in strong uptrends',
-    idea: 'A trader’s approach: buy leading companies whose earnings and sales are growing fast, only while the share price is in a clear uptrend near its high (his “trend template”).',
+    idea: 'A trader’s approach: buy leading companies whose earnings and sales are growing fast, only while the share price is in a clear uptrend near its high (his checklist for a stock in a strong uptrend).',
     source: ['Trade Like a Stock Market Wizard (McGraw Hill)', 'https://www.minervini.com/'],
     checks: [
       ['Above long averages', 'Price above its 150- and 200-day averages', (f) => (f.trend ? (f.trend.last > f.trend.ma150 ? 1 : 0) + (f.trend.last > f.trend.ma200 ? 1 : 0) : null), (v) => (v === 2 ? 100 : v === 1 ? 50 : 0), (v) => `${v} of 2`],
