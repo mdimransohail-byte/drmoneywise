@@ -312,6 +312,8 @@ export async function renderStockPage(origin, rawTicker) {
   const last6 = (series) => (series || []).slice(-6);
   let competitors = '';
   if (!company.foreignFiler) { try { competitors = await (await import('./competitorCompare.js')).competitorsHtml(ticker); } catch { competitors = ''; } }
+  let giBox = '';
+  if (!company.foreignFiler) { try { giBox = await (await import('./greatInvestorsPages.js')).companyBoxHtml(ticker, nameOf(company)); } catch { giBox = ''; } }
   let shariahBox = '';
   try { const { shariahBoxHtml } = await import('./shariahPages.js'); shariahBox = await shariahBoxHtml(ticker); } catch { shariahBox = ''; }
 
@@ -364,6 +366,8 @@ export async function renderStockPage(origin, rawTicker) {
       </section>
 
       ${healthBoxHtml(company, name)}
+
+      ${giBox}
 
       ${companyResultsHtml(ticker, name)}
 

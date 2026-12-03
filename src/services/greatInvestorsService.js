@@ -15,13 +15,16 @@
 
    Featured companies: shown to everyone (FEATURED), refreshed monthly by
    the "investors" data job into data/market/great-investors.json.
-   Look-ups of other companies: free 5, Regular 10, Premium 25 a month.
+   Look-ups of any other US-listed company (fetched from the SEC on first
+   request, see companyLookup.js): Regular 15 a month, Premium unlimited.
+   Free readers see the published scores only.
    ════════════════════════════════════════════════════════════════════════ */
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { readCompanies, readPrices } from './dataEngine.js';
+import { readPrices } from './dataEngine.js';
+import { getCompany } from './companyLookup.js';
 import { whatIfScenarios } from './stockPages.js';
 import { canAccess } from '../config.js';
 
@@ -30,7 +33,8 @@ const SNAPSHOT = path.join(marketDir, 'great-investors.json');
 const HISTORY_DIR = path.join(marketDir, 'history');
 
 export const FEATURED = ['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'NVDA', 'META', 'JPM', 'V', 'MA', 'JNJ', 'KO', 'PEP', 'PG', 'COST', 'WMT', 'MCD', 'HD', 'XOM', 'UNH', 'AVGO'];
-export const MONTHLY_LIMIT = { free: 5, regular: 10, premium: 25 };
+// Look-ups of companies outside the published list: Free none, Regular 15 a month, Premium unlimited (null)
+export const MONTHLY_LIMIT = { free: 0, regular: 15, premium: null };
 
 /* ── Figures for one company ─────────────────────────────────────────── */
 const latest = (s) => s?.at?.(-1)?.value ?? null;
@@ -185,10 +189,16 @@ export const verdictColour = (s) => (s === null ? '#a39c8a' : s >= 80 ? '#0f8a54
 
 /** Score one company. Returns null if we don't cover it. */
 export async function scoreTicker(ticker) {
-  const t = String(ticker || '').toUpperCase().trim();
-  const [{ companies }, { prices }] = await Promise.all([readCompanies(), readPrices()]);
-  const c = companies?.[t];
-  if (!c || !c.revenue?.length) return null;
+  const t = String(ticker || '').toUpperCase().trim().replace(/\./gu, '-');
+  const [c, { prices }] = await Promise.all([getCompany(t), readPrices()]);
+  if (c?.busy) return { busy: true };
+  if (!c || c.notFound || !c.revenue?.length) return null;
+  // No saved price history yet (a company nobody has looked at): fetch it if the price feed is on
+  if (!prices?.[t]?.price) {
+    try { await fs.access(path.join(HISTORY_DIR, `${t}.json`)); } catch {
+      try { const { getPriceHistory } = await import('./marketstackClient.js'); await getPriceHistory(t); } catch { /* scored without price checks */ }
+    }
+  }
   if (c.foreignFiler) return { ticker: t, name: c.displayName || c.name || t, foreign: true };
   const f = await figuresFor(c, prices?.[t]?.price || null);
   const price = f.price;
@@ -245,11 +255,12 @@ export function planOf(user) {
   return canAccess(user.plan || 'free', 'premium') ? 'premium' : canAccess(user.plan || 'free', 'regular') ? 'regular' : 'free';
 }
 const monthKey = () => new Date().toISOString().slice(0, 7);
-/** How many look-ups this member has left this month (read from the stored member) */
+/** How many look-ups this member has left this month (read from the stored member).
+    limit/left null = unlimited */
 export async function allowance(user) {
   const plan = planOf(user);
   if (!plan) return { plan: null, limit: 0, used: 0, left: 0, checked: [] };
-  if (plan === 'admin') return { plan, limit: null, used: 0, left: null, checked: [] };
+  if (plan === 'admin' || MONTHLY_LIMIT[plan] === null) return { plan, limit: null, used: 0, left: null, checked: [] };
   const { readStore } = await import('./storeService.js');
   const u = ((await readStore()).users || []).find((x) => x.id === user.id);
   const rec = u?.investorChecks?.month === monthKey() ? u.investorChecks : { tickers: [] };
@@ -258,15 +269,17 @@ export async function allowance(user) {
 }
 
 export async function lookUp(user, ticker) {
-  const t = String(ticker || '').toUpperCase().replace(/[^A-Z0-9.-]/gu, '').slice(0, 10);
+  const t = String(ticker || '').toUpperCase().replace(/\./gu, '-').replace(/[^A-Z0-9-]/gu, '').slice(0, 10);
   if (!t) throw Object.assign(new Error('Type a company name or ticker.'), { status: 400 });
   const isFeatured = FEATURED.includes(t);
-  if (!isFeatured && !user) throw Object.assign(new Error('Join free to check this company: free members can check 5 companies a month.'), { status: 401, join: true });
+  if (!isFeatured && !user) throw Object.assign(new Error('Scores for companies outside our published list are for Regular (15 a month) and Premium (unlimited) members.'), { status: 401, join: true });
   const a = await allowance(user);
-  const counted = !isFeatured && a.plan !== 'admin' && !a.checked.includes(t);
-  if (counted && a.left <= 0) throw Object.assign(new Error(`You have used all ${a.limit} checks for this month. ${a.plan === 'premium' ? 'Your checks start again on the 1st.' : 'Upgrade for more checks, or wait until the 1st.'}`), { status: 429, upgrade: a.plan !== 'premium' });
+  if (!isFeatured && a.plan === 'free') throw Object.assign(new Error('Free members can see all ${FEATURED.length} published scores. To score any other company, Regular members get 15 checks a month and Premium members unlimited.'), { status: 403, upgrade: true });
+  const counted = !isFeatured && a.limit !== null && !a.checked.includes(t);
+  if (counted && a.left <= 0) throw Object.assign(new Error(`You have used all ${a.limit} checks for this month. Premium members get unlimited checks, or your checks start again on the 1st.`), { status: 429, upgrade: true });
   const result = await scoreTicker(t);
-  if (!result) throw Object.assign(new Error(`We don’t cover ${t} yet. Try a large US-listed company.`), { status: 404 });
+  if (result?.busy) throw Object.assign(new Error('The official filings service is busy. Please try again in a minute.'), { status: 503 });
+  if (!result) throw Object.assign(new Error(`We couldn’t find yearly accounts for ${t} in US SEC filings. The scorecard covers companies listed in the US (about 6,000 with full accounts).`), { status: 404 });
   if (result.foreign) throw Object.assign(new Error(`${result.name} reports in another currency, so these US-based rules can’t be applied fairly.`), { status: 422 });
   if (counted) {
     const { updateStore } = await import('./storeService.js');

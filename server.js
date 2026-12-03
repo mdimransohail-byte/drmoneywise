@@ -695,7 +695,8 @@ export const server = http.createServer(async (request, response) => {
       try {
         const { result, allowance } = await gi.lookUp(sessionUser, ticker);
         const { scorecardHtml } = await import('./src/services/greatInvestorsPages.js');
-        return sendJson(response, 200, { html: scorecardHtml(result), allowance });
+        const { investorPhotos } = await import('./src/services/investorPhotos.js');
+        return sendJson(response, 200, { html: scorecardHtml(result, await investorPhotos()), allowance });
       } catch (error) {
         return sendJson(response, error.status || 500, { error: error.status ? error.message : 'Something went wrong. Please try again.', join: Boolean(error.join), upgrade: Boolean(error.upgrade), allowance: sessionUser ? await gi.allowance(sessionUser).catch(() => null) : null });
       }
@@ -1252,6 +1253,10 @@ async function handlePublicPage(requestUrl, request, response) {
     return sendHtml(response, 200, await renderEtfTop10(origin));
   }
 
+  if (pathname.startsWith('/investor-photo/')) {
+    const f = await (await import('./src/services/investorPhotos.js')).photoFile(pathname.slice('/investor-photo/'.length));
+    if (f) { response.writeHead(200, { 'Content-Type': f.type, 'Cache-Control': 'public, max-age=604800' }); response.end(f.body); return true; }
+  }
   if (pathname === '/great-investors' || pathname === '/great-investors/') return sendHtml(response, 200, await (await import('./src/services/greatInvestorsPages.js')).renderGreatInvestorsPage(origin));
   if (pathname.startsWith('/great-investors/')) {
     const html = await (await import('./src/services/greatInvestorsPages.js')).renderGreatInvestorsTicker(origin, decodeURIComponent(pathname.slice('/great-investors/'.length)).replace(/\/$/u, ''));

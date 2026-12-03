@@ -4,7 +4,19 @@
    scorecardHtml() is also sent to public/greatinvestors.js for look-ups. */
 
 import { buildHeadTags, pageShell } from './seoService.js';
-import { FEATURED, INVESTORS, MONTHLY_LIMIT, featured, scoreTicker, verdict, verdictColour } from './greatInvestorsService.js';
+import { FEATURED, INVESTORS, featured, scoreTicker, verdict, verdictColour } from './greatInvestorsService.js';
+import { investorPhotos } from './investorPhotos.js';
+
+/** Round picture of an investor: his free-licence photo, or his coloured initials */
+function face(inv, photos, cls = 'gi-av') {
+  const p = photos?.[inv.id];
+  return p ? `<span class="${cls} gi-photo" style="--c:${inv.colour}"><img src="${p.src}" alt="${esc(inv.name)}" loading="lazy" /></span>` : `<span class="${cls}" style="--c:${inv.colour}">${initials(inv.name)}</span>`;
+}
+/** Photo credits (required by the photos' licences) */
+function photoCredits(photos) {
+  const list = INVESTORS.filter((i) => photos?.[i.id]).map((i) => { const p = photos[i.id]; return `${esc(i.name)}: <a href="${esc(p.sourceUrl)}" target="_blank" rel="noopener">${esc(p.author)}</a>, ${p.licenceUrl ? `<a href="${esc(p.licenceUrl)}" target="_blank" rel="noopener">${esc(p.licence)}</a>` : esc(p.licence)}`; });
+  return list.length ? `<p class="gi-credits">Photos from Wikimedia Commons. ${list.join(' · ')}.</p>` : '';
+}
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/gu, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
@@ -22,11 +34,11 @@ export function dial(score, size = 120) {
 }
 
 /** The full scorecard for one company */
-export function scorecardHtml(r) {
+export function scorecardHtml(r, photos = {}) {
   const bars = r.investors.map((i) => `<div class="gi-bar"><span>${esc(i.name.split(' ').pop())}</span><i><b style="width:${i.score ?? 0}%;background:${i.colour}"></b></i><em>${i.score ?? '–'}</em></div>`).join('');
   const panels = r.investors.map((i) => `
         <article class="gi-panel" style="--c:${i.colour}">
-          <header><span class="gi-av">${initials(i.name)}</span><div><h3>${esc(i.name)}</h3><p>${esc(INVESTORS.find((x) => x.id === i.id).short)}</p></div><strong class="gi-pill" style="background:${verdictColour(i.score)}">${i.score ?? '–'}</strong></header>
+          <header>${face(INVESTORS.find((x) => x.id === i.id), photos)}<div><h3>${esc(i.name)}</h3><p>${esc(INVESTORS.find((x) => x.id === i.id).short)}</p></div><strong class="gi-pill" style="background:${verdictColour(i.score)}">${i.score ?? '–'}</strong></header>
           <ul>${i.checks.map((k) => { const [m, cls] = mark(k.score); return `<li class="${cls}"><span class="gi-mk">${m}</span><div><b>${esc(k.label)}</b><small>${esc(k.rule)}</small></div><em>${esc(k.value)}</em></li>`; }).join('')}</ul>
           <footer>${esc(i.verdict)}</footer>
         </article>`).join('');
@@ -59,7 +71,7 @@ function featuredTable(snap) {
 }
 
 export async function renderGreatInvestorsPage(origin) {
-  const snap = await featured();
+  const [snap, photos] = await Promise.all([featured(), investorPhotos()]);
   const top = snap.rows.find((r) => r.overall !== null);
   const head = buildHeadTags({
     title: 'Great Investors Scorecard: stocks rated the Buffett, Munger and Lynch way | Dr MoneyWise',
@@ -68,7 +80,7 @@ export async function renderGreatInvestorsPage(origin) {
   });
   const cards = INVESTORS.map((i) => `
           <article class="gi-inv" style="--c:${i.colour}">
-            <div class="gi-inv-head"><span class="gi-av">${initials(i.name)}</span><div><h3>${esc(i.name)}</h3><p>${esc(i.short)}</p></div></div>
+            <div class="gi-inv-head">${face(i, photos)}<div><h3>${esc(i.name)}</h3><p>${esc(i.short)}</p></div></div>
             <p class="gi-idea">${esc(i.idea)}</p>
             <ul>${i.checks.map(([label, rule]) => `<li><b>${esc(label)}:</b> ${esc(rule)}</li>`).join('')}</ul>
             <a class="gi-src" href="${i.source[1]}" target="_blank" rel="noopener">Source: ${esc(i.source[0])} ↗</a>
@@ -81,7 +93,7 @@ export async function renderGreatInvestorsPage(origin) {
           <p>We check companies against simple rules taken from six famous investors’ own books and letters: price, debt, profits, sales growth and more. Each rule scores 0, 50 or 100; each investor gets an average, and the company gets one overall score.</p>
           <div class="gi-hero-btns"><a class="button" href="#gi-check">Score a company</a><a class="button ghost" href="#gi-featured">This month’s scores</a></div>
         </div>
-        <div class="gi-hero-faces" aria-hidden="true">${INVESTORS.map((i, n) => `<span style="--c:${i.colour};--n:${n}"><b>${initials(i.name)}</b><small>${esc(i.name.split(' ').pop())}</small></span>`).join('')}</div>
+        <div class="gi-hero-faces" aria-hidden="true">${INVESTORS.map((i, n) => `<span style="--c:${i.colour};--n:${n}">${face(i, photos, 'gi-hf')}<small>${esc(i.name.split(' ').pop())}</small></span>`).join('')}</div>
       </section>
 
       ${top ? `<section class="block gi-spot">
@@ -101,9 +113,9 @@ export async function renderGreatInvestorsPage(origin) {
         <div class="gi-check-in">
           <div>
             <h2>Score any US-listed company</h2>
-            <p>Type a company name or ticker. The companies in the table above are free for everyone. Other companies use your monthly checks:</p>
-            <div class="gi-plans"><span><b>${MONTHLY_LIMIT.free}</b> a month<small>Free members</small></span><span><b>${MONTHLY_LIMIT.regular}</b> a month<small>Regular</small></span><span><b>${MONTHLY_LIMIT.premium}</b> a month<small>Premium</small></span></div>
-            <p class="gi-small">Checking the same company again in the same month is free.</p>
+            <p>Type a company name or ticker. We work out the scores from that company’s own filings with the SEC there and then, even if it isn’t on our list.</p>
+            <div class="gi-plans"><span><b>${FEATURED.length}</b> published<small>Everyone, free</small></span><span><b>15</b> a month<small>Regular</small></span><span><b>Unlimited</b><small>Premium</small></span></div>
+            <p class="gi-small">Checking the same company again in the same month doesn’t use another check.</p>
           </div>
           <form id="giForm" class="gi-form" autocomplete="off">
             <label><span class="sr-only">Company name or ticker</span><input id="giInput" type="text" placeholder="e.g. Nike or NKE" data-suggest="ticker" required /></label>
@@ -127,40 +139,74 @@ export async function renderGreatInvestorsPage(origin) {
           <div style="--c:#e5566f"><b>4</b><h3>Know the limits</h3><p>These are our simplified readings of each investor’s published ideas, not their own picks. They have not reviewed or endorsed this page. Not advice to buy or sell.</p></div>
         </div>
       </section>
+      ${photoCredits(photos)}
       <script src="/greatinvestors.js" defer></script>`;
   return pageShell({ head, body, active: 'top10' });
 }
 
 export async function renderGreatInvestorsTicker(origin, rawTicker) {
-  const t = String(rawTicker || '').toUpperCase();
-  if (!FEATURED.includes(t)) return null;
-  const snap = await featured();
+  const t = String(rawTicker || '').toUpperCase().replace(/\./gu, '-').replace(/[^A-Z0-9-]/gu, '').slice(0, 10);
+  if (!t) return null;
+  const [snap, photos] = await Promise.all([featured(), investorPhotos()]);
+  const others = snap.rows.filter((x) => x.ticker !== t).slice(0, 8).map((x) => `<a href="/great-investors/${x.ticker}">${chip(x.overall)}<b>${esc(x.ticker)}</b><small>${esc(x.name)}</small></a>`).join('');
+  const more = `<section class="block"><div class="block-head"><div><h2>Published scorecards</h2></div><a class="go-link" href="/great-investors#gi-check">Score another company →</a></div><div class="gi-more">${others}</div></section>${photoCredits(photos)}`;
+
+  if (!FEATURED.includes(t)) {
+    // Not published: members' look-up, filled in by public/greatinvestors.js (uses a monthly check)
+    const head = buildHeadTags({ title: `${t}: Great Investors Scorecard | Dr MoneyWise`, description: `How ${t} scores against the rules of Buffett, Munger, Graham, Lynch, Greenblatt and Minervini.`, canonical: `${origin}/great-investors/${t}` });
+    const body = `
+      <section class="block gi-one">
+        <p class="crumbs"><a href="/great-investors">Great Investors Scorecard</a> › ${esc(t)}</p>
+        <div id="giResult" data-ticker="${esc(t)}" aria-live="polite"><div class="pf-loading">Working out ${esc(t)}’s scores from its SEC filings…</div></div>
+        <p id="giLeft" class="gi-left"></p>
+        <p class="gi-small">Simplified rules based on each investor’s published books and letters; they have not reviewed or endorsed them. Not advice to buy or sell. <a href="/stock/${encodeURIComponent(t)}">See the full company page →</a></p>
+      </section>
+      ${more}
+      <script src="/greatinvestors.js" defer></script>`;
+    return pageShell({ head: head + '<meta name="robots" content="noindex" />', body, active: 'top10' });
+  }
+
   const r = snap.rows.find((x) => x.ticker === t) || (await scoreTicker(t));
-  if (!r || r.foreign) return null;
+  if (!r || r.foreign || r.busy) return null;
   const head = buildHeadTags({
     title: `${r.name} (${t}) rated by Buffett, Munger, Graham, Lynch, Greenblatt and Minervini rules | Dr MoneyWise`,
     description: `${r.name} scores ${r.overall ?? '–'} out of 100 (${verdict(r.overall)}) against six great investors’ rules: P/E, debt, return on equity, margins, sales and earnings growth.`,
     canonical: `${origin}/great-investors/${t}`,
   });
-  const others = snap.rows.filter((x) => x.ticker !== t).slice(0, 8).map((x) => `<a href="/great-investors/${x.ticker}">${chip(x.overall)}<b>${esc(x.ticker)}</b><small>${esc(x.name)}</small></a>`).join('');
   const body = `
       <section class="block gi-one">
         <p class="crumbs"><a href="/great-investors">Great Investors Scorecard</a> › ${esc(r.name)}</p>
-        ${scorecardHtml(r)}
+        ${scorecardHtml(r, photos)}
         <p class="gi-small">${snap.updatedAt ? `Scores worked out on ${fmtDate(snap.updatedAt)} and refreshed monthly.` : ''} Simplified rules based on each investor’s published books and letters; they have not reviewed or endorsed them. Not advice to buy or sell. <a href="/stock/${encodeURIComponent(t)}">See ${esc(r.name)}’s full company page →</a></p>
       </section>
-      <section class="block"><div class="block-head"><div><h2>More scorecards</h2></div><a class="go-link" href="/great-investors#gi-check">Score another company →</a></div><div class="gi-more">${others}</div></section>`;
+      ${more}`;
   return pageShell({ head, body, active: 'top10' });
+}
+
+/** Box for the company page (/stock/<TICKER>): links to its scorecard */
+export async function companyBoxHtml(ticker, name) {
+  const t = String(ticker || '').toUpperCase();
+  const [snap, photos] = await Promise.all([featured().catch(() => ({ rows: [] })), investorPhotos().catch(() => ({}))]);
+  const r = snap.rows.find((x) => x.ticker === t);
+  const faces = `<span class="gi-cb-faces">${INVESTORS.map((i) => face(i, photos, 'gi-cbf')).join('')}</span>`;
+  return `<section class="block"><a class="gi-cbox" href="/great-investors/${encodeURIComponent(t)}">
+        ${r ? dial(r.overall, 76) : faces}
+        <div><em>Great Investors Scorecard</em><strong>${r ? `${esc(name)} scores ${r.overall ?? '–'}/100: ${esc(r.verdict)}` : `Would Buffett, Munger or Lynch buy ${esc(name)}?`}</strong>
+        <span>${r ? r.investors.map((i) => `<i class="gi-mini" style="background:${i.colour}">${esc(i.name.split(' ').pop())} ${i.score ?? '–'}</i>`).join(' ') : 'Scored against six great investors’ rules: P/E, debt, profits, sales growth and more.'}</span></div>
+        <b class="gi-home-go">${r ? 'See every check →' : 'See its scores →'}</b>${r ? '' : '<span class="members-badge gi-cb-badge">Regular</span>'}
+      </a></section>`;
 }
 
 /** Small card for the homepage */
 export async function homeCardHtml() {
   const { stockOfTheMonth } = await import('./greatInvestorsService.js');
-  const r = await stockOfTheMonth().catch(() => null);
-  if (!r) return `<a class="gi-home" href="/great-investors"><span class="gi-home-faces">${INVESTORS.map((i) => `<i style="--c:${i.colour}">${initials(i.name)}</i>`).join('')}</span><div><em>Great Investors Scorecard</em><strong>Would Buffett buy it?</strong><span>Companies scored against six great investors’ rules.</span></div><b class="gi-home-go">See the scores →</b></a>`;
+  const [r, photos] = await Promise.all([stockOfTheMonth().catch(() => null), investorPhotos().catch(() => ({}))]);
+  const faces = `<span class="gi-home-faces">${INVESTORS.map((i) => face(i, photos, 'gi-hmf')).join('')}</span>`;
+  if (!r) return `<a class="gi-home" href="/great-investors">${faces}<div><em>Great Investors Scorecard</em><strong>Would Buffett buy it?</strong><span>Companies scored against six great investors’ rules.</span></div><b class="gi-home-go">See the scores →</b></a>`;
   return `<a class="gi-home" href="/great-investors">
             ${dial(r.overall, 84)}
-            <div><em>Great Investors Scorecard · ${new Date(r.updatedAt).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</em><strong>Top scorer: ${esc(r.name)} (${esc(r.ticker)})</strong><span>${esc(r.verdict)} against the rules of Buffett, Munger, Graham, Lynch, Greenblatt and Minervini. ${r.investors.map((i) => `<i class="gi-mini" style="background:${i.colour}" title="${esc(i.name)}: ${i.score ?? '–'}">${initials(i.name)} ${i.score ?? '–'}</i>`).join(' ')}</span></div>
-            <b class="gi-home-go">Score a company →</b>
+            <div><em>Great Investors Scorecard · ${new Date(r.updatedAt).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</em><strong>Top scorer: ${esc(r.name)} (${esc(r.ticker)})</strong>
+            <span class="gi-home-row">${INVESTORS.map((inv) => { const sc = r.investors.find((x) => x.id === inv.id)?.score; return `<span class="gi-hm" title="${esc(inv.name)}">${face(inv, photos, 'gi-hmf')}<b style="background:${verdictColour(sc ?? null)}">${sc ?? '–'}</b></span>`; }).join('')}</span></div>
+            <b class="gi-home-go">See all scores →</b>
           </a>`;
 }

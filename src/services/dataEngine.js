@@ -257,6 +257,7 @@ async function runTop10({ manual = false } = {}) {
 /* Great Investors Scorecard: rebuilt once a month (or on "Run now"),
    so newly filed yearly results are picked up. No writing, no tokens. */
 async function runInvestors({ manual = false } = {}) {
+  import('./investorPhotos.js').then((m) => m.refreshInvestorPhotos(manual)).catch(() => {});
   const gi = await import('./greatInvestorsService.js');
   const snap = await gi.readSnapshot();
   const month = new Date().toISOString().slice(0, 7);
