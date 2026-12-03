@@ -113,9 +113,13 @@ export async function renderGreatInvestorsPage(origin) {
         <div class="gi-check-in">
           <div>
             <h2>Score any US-listed company</h2>
-            <p>Type a company name or ticker. We work out the scores from that company’s own filings with the SEC there and then, even if it isn’t on our list.</p>
-            <div class="gi-plans"><span><b>${FEATURED.length}</b> published<small>Everyone, free</small></span><span><b>15</b> a month<small>Regular</small></span><span><b>Unlimited</b><small>Premium</small></span></div>
-            <p class="gi-small">Checking the same company again in the same month doesn’t use another check.</p>
+            <p>Type a company name or ticker and we work out its scores from its official SEC filings.</p>
+            <div class="gi-plans">
+              <span><em>Free</em><small>All readers can view the ${FEATURED.length} scores listed above.</small></span>
+              <span><em>Regular</em><small>Members can score 15 more companies of their choice each month.</small></span>
+              <span><em>Premium</em><small>Members can score as many companies as they like.</small></span>
+            </div>
+            <p class="gi-join">To join, <a href="/membership">click here</a>.</p>
           </div>
           <form id="giForm" class="gi-form" autocomplete="off">
             <label><span class="sr-only">Company name or ticker</span><input id="giInput" type="text" placeholder="e.g. Nike or NKE" data-suggest="ticker" required /></label>

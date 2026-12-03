@@ -225,7 +225,7 @@ export async function scoreTicker(ticker) {
 /* ── Monthly snapshot of the featured companies ─────────────────────── */
 export async function buildSnapshot() {
   const rows = [];
-  for (const t of FEATURED) { const r = await scoreTicker(t).catch(() => null); if (r && !r.foreign) rows.push(r); }
+  for (const t of FEATURED) { const r = await scoreTicker(t).catch(() => null); if (r?.investors) rows.push(r); }
   rows.sort((a, b) => (b.overall ?? -1) - (a.overall ?? -1));
   const data = { updatedAt: new Date().toISOString(), rows };
   await fs.mkdir(marketDir, { recursive: true });
@@ -235,11 +235,13 @@ export async function buildSnapshot() {
 export async function readSnapshot() {
   try { return JSON.parse(await fs.readFile(SNAPSHOT, 'utf8')); } catch { return null; }
 }
+let lastTry = 0;
 /** Snapshot, built on first use if the monthly job hasn't run yet */
 export async function featured() {
   const s = await readSnapshot();
   if (s?.rows?.length) return s;
-  await buildSnapshot().catch(() => {});
+  // Build on first use, at most once every 10 minutes (if the filings service is down)
+  if (Date.now() - lastTry > 10 * 60 * 1000) { lastTry = Date.now(); await buildSnapshot().catch(() => {}); }
   return (await readSnapshot()) || { updatedAt: null, rows: [] };
 }
 /** The homepage card: this month's top-scoring featured company */
@@ -272,11 +274,11 @@ export async function lookUp(user, ticker) {
   const t = String(ticker || '').toUpperCase().replace(/\./gu, '-').replace(/[^A-Z0-9-]/gu, '').slice(0, 10);
   if (!t) throw Object.assign(new Error('Type a company name or ticker.'), { status: 400 });
   const isFeatured = FEATURED.includes(t);
-  if (!isFeatured && !user) throw Object.assign(new Error('Scores for companies outside our published list are for Regular (15 a month) and Premium (unlimited) members.'), { status: 401, join: true });
+  if (!isFeatured && !user) throw Object.assign(new Error('Scoring companies outside our list is for Regular and Premium members.'), { status: 401, join: true });
   const a = await allowance(user);
   if (!isFeatured && a.plan === 'free') throw Object.assign(new Error('Free members can see all ${FEATURED.length} published scores. To score any other company, Regular members get 15 checks a month and Premium members unlimited.'), { status: 403, upgrade: true });
   const counted = !isFeatured && a.limit !== null && !a.checked.includes(t);
-  if (counted && a.left <= 0) throw Object.assign(new Error(`You have used all ${a.limit} checks for this month. Premium members get unlimited checks, or your checks start again on the 1st.`), { status: 429, upgrade: true });
+  if (counted && a.left <= 0) throw Object.assign(new Error(`You have used your ${a.limit} checks for this month. They start again on the 1st, or Premium members can score as many as they like.`), { status: 429, upgrade: true });
   const result = await scoreTicker(t);
   if (result?.busy) throw Object.assign(new Error('The official filings service is busy. Please try again in a minute.'), { status: 503 });
   if (!result) throw Object.assign(new Error(`We couldn’t find yearly accounts for ${t} in US SEC filings. The scorecard covers companies listed in the US (about 6,000 with full accounts).`), { status: 404 });
