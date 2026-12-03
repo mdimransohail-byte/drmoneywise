@@ -109,6 +109,8 @@ export async function buildSitemapXml(origin) {
     { loc: `${origin}/top-10/dividend-stocks`, lastmod: today, priority: '0.8' },
     { loc: `${origin}/top-10/etfs`, lastmod: today, priority: '0.8' },
     { loc: `${origin}/top-10/crypto`, lastmod: today, priority: '0.8' },
+    { loc: `${origin}/great-investors`, lastmod: today, priority: '0.8' },
+    ...['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'NVDA', 'META', 'JPM', 'V', 'MA', 'JNJ', 'KO', 'PEP', 'PG', 'COST', 'WMT', 'MCD', 'HD', 'XOM', 'UNH', 'AVGO'].map((t) => ({ loc: `${origin}/great-investors/${t}`, lastmod: today, priority: '0.6' })),
     { loc: `${origin}/today`, lastmod: today, priority: '0.6' },
     { loc: `${origin}/stocks`, lastmod: today, priority: '0.7' },
     ...Object.keys(INFO_PAGES).map((slug) => ({ loc: `${origin}/${slug}`, lastmod: today, priority: '0.3' })),
@@ -283,6 +285,8 @@ export async function renderHomePage(template, origin) {
   const listHtml = `<div id="learningPoints" class="explain">${articles.map((a) => renderExplainItem(a, null, seenHome)).join('')}</div>`;
   html = html.replace('<div id="learningPoints" class="explain"></div>', () => listHtml);
   html = html.replace('<!-- GUIDES -->', () => guides);
+  const giCard = await import('./greatInvestorsPages.js').then((m) => m.homeCardHtml()).catch(() => '');
+  html = html.replace('<!-- GREATINV -->', () => giCard);
   return html;
 }
 

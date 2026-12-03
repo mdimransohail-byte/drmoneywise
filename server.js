@@ -687,6 +687,20 @@ export const server = http.createServer(async (request, response) => {
       return sendJson(response, 200, await sendTestWeekly(admin));
     }
 
+    // Great Investors Scorecard look-ups (featured companies free; others use the monthly allowance)
+    if (requestUrl.pathname === '/api/great-investors/check' && request.method === 'GET') {
+      const gi = await import('./src/services/greatInvestorsService.js');
+      const ticker = requestUrl.searchParams.get('ticker');
+      if (!ticker) return sendJson(response, 200, { allowance: sessionUser ? await gi.allowance(sessionUser) : null });
+      try {
+        const { result, allowance } = await gi.lookUp(sessionUser, ticker);
+        const { scorecardHtml } = await import('./src/services/greatInvestorsPages.js');
+        return sendJson(response, 200, { html: scorecardHtml(result), allowance });
+      } catch (error) {
+        return sendJson(response, error.status || 500, { error: error.status ? error.message : 'Something went wrong. Please try again.', join: Boolean(error.join), upgrade: Boolean(error.upgrade), allowance: sessionUser ? await gi.allowance(sessionUser).catch(() => null) : null });
+      }
+    }
+
     // Company results: scrolling strip + homepage cards (free)
     if (requestUrl.pathname === '/api/site/results-strip' && request.method === 'GET') {
       if (requestUrl.searchParams.get('cards')) {
@@ -1238,6 +1252,11 @@ async function handlePublicPage(requestUrl, request, response) {
     return sendHtml(response, 200, await renderEtfTop10(origin));
   }
 
+  if (pathname === '/great-investors' || pathname === '/great-investors/') return sendHtml(response, 200, await (await import('./src/services/greatInvestorsPages.js')).renderGreatInvestorsPage(origin));
+  if (pathname.startsWith('/great-investors/')) {
+    const html = await (await import('./src/services/greatInvestorsPages.js')).renderGreatInvestorsTicker(origin, decodeURIComponent(pathname.slice('/great-investors/'.length)).replace(/\/$/u, ''));
+    if (html) return sendHtml(response, 200, html);
+  }
   if (pathname === '/results') return sendHtml(response, 200, await renderResultsPage(origin));
   if (pathname === '/my/watchlist' || pathname === '/my/portfolio') return sendHtml(response, 200, (await import('./src/services/myListsPages.js')).renderMyList(origin, pathname.slice(4)));
   if (pathname === '/my' || pathname === '/watchlist' || pathname === '/portfolio') { response.writeHead(302, { Location: pathname === '/portfolio' ? '/my/portfolio' : '/my/watchlist' }); response.end(); return true; }

@@ -49,6 +49,7 @@ const JOBS = {
   companies: { label: 'Company financials (SEC)', every: 7 * 24 * HOUR },
   prices: { label: 'End-of-day prices (Marketstack)', every: 20 * HOUR },
   top10: { label: 'Top 10 lists (rebuilt monthly)', every: 20 * HOUR },
+  investors: { label: 'Great Investors Scorecard (rebuilt monthly, after new prices)', every: 20 * HOUR },
   photos: { label: 'Photos for explainers (Pexels)', every: 20 * HOUR },
   funds: { label: 'Big-fund holdings (SEC 13F)', every: 7 * 24 * HOUR },
   learning: { label: 'Homepage explainers (autopilot)', every: 6 * HOUR },
@@ -253,6 +254,16 @@ async function runTop10({ manual = false } = {}) {
   return rebuildTop10({ force: manual });
 }
 
+/* Great Investors Scorecard: rebuilt once a month (or on "Run now"),
+   so newly filed yearly results are picked up. No writing, no tokens. */
+async function runInvestors({ manual = false } = {}) {
+  const gi = await import('./greatInvestorsService.js');
+  const snap = await gi.readSnapshot();
+  const month = new Date().toISOString().slice(0, 7);
+  if (!manual && snap?.updatedAt?.slice(0, 7) === month && snap.rows?.length) return { ok: true, message: `Already built for ${month}` };
+  return gi.buildSnapshot();
+}
+
 async function runPhotos() {
   const { attachMissingArticlePhotos } = await import('./imageService.js');
   return attachMissingArticlePhotos();
@@ -343,7 +354,7 @@ async function runLinks() {
   return runLinkAudit();
 }
 
-const RUNNERS = { links: runLinks, newsletter: runNewsletter, report: runReport, deeper: runDeeper, review: runReview, alerts: runAlertsJob, results: runResults, news: runNews, commodities: runCommodities, bonds: runBonds, etfs: runEtfs, property: runProperty, economy: runEconomy, companies: runCompanies, prices: runPrices, top10: runTop10, photos: runPhotos, funds: runFunds, learning: runLearning, health: runHealth };
+const RUNNERS = { links: runLinks, newsletter: runNewsletter, report: runReport, deeper: runDeeper, review: runReview, alerts: runAlertsJob, results: runResults, news: runNews, commodities: runCommodities, bonds: runBonds, etfs: runEtfs, property: runProperty, economy: runEconomy, companies: runCompanies, prices: runPrices, top10: runTop10, investors: runInvestors, photos: runPhotos, funds: runFunds, learning: runLearning, health: runHealth };
 
 /** Runs one job now. Used by the scheduler and by Admin → "Run now". */
 export async function runJob(name, { manual = false } = {}) {
