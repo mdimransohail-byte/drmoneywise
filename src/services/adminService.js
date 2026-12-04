@@ -312,6 +312,16 @@ export async function updateMemberPlan(payload) {
     member.plan = plan;
     member.billingCycle = billingCycle;
     member.updatedAt = new Date().toISOString();
+    // Moving a member to Free by hand also forgets their old payment link
+    // (e.g. a test plan made before the live Stripe keys were added).
+    // A real subscription must still be cancelled in Stripe → Customers.
+    if (plan === 'free') {
+      member.planStatus = '';
+      member.planRenewsAt = null;
+      member.trialEndsAt = null;
+      member.stripeSubscriptionId = '';
+      member.stripeCustomerId = '';
+    }
 
     if (previousPlan !== plan || previousCycle !== billingCycle) {
       store.events.push({

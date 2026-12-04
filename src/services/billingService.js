@@ -201,7 +201,16 @@ export async function createCheckoutSession({ user, planId, cycle, couponCode, o
     params.discounts = [{ coupon: stripeCouponId }];
   }
 
-  const session = await stripeRequest('POST', '/checkout/sessions', params);
+  let session;
+  try {
+    session = await stripeRequest('POST', '/checkout/sessions', params);
+  } catch (error) {
+    // Old customer id from test mode or another Stripe account: start fresh with the email
+    if (!params.customer || !/No such customer/iu.test(error.message)) throw error;
+    delete params.customer;
+    params.customer_email = user.email;
+    session = await stripeRequest('POST', '/checkout/sessions', params);
+  }
   console.log(`[billing] Checkout started for ${user.email}: ${planId} ${billingCycle}${stripeCouponId ? ` with ${stripeCouponId}` : ''}`);
   return { url: session.url };
 }
@@ -421,6 +430,11 @@ export async function createPortalSession({ user, origin }) {
     });
     return { url: portal.url };
   } catch (error) {
+    if (/No such customer/iu.test(error.message)) {
+      // The plan was made in a different Stripe account or in test mode
+      console.error(`[billing] ${member.email}: Stripe has no customer ${member.stripeCustomerId} (test plan or different Stripe account). Admin → Members: set them to Free to clear it.`);
+      throw new Error('We couldn’t find this plan in our payment system, so there is nothing to cancel and you won’t be charged. Please email hello@drmoneywise.com and we’ll tidy up your account.');
+    }
     if (/configuration/iu.test(error.message)) {
       console.error('[billing] Stripe customer portal is not switched on yet — open Stripe → Settings → Billing → Customer portal and press Save.');
       throw new Error('Plan management is being set up. Please email us to change your plan.');
