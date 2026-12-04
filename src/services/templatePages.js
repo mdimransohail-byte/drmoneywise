@@ -27,12 +27,12 @@ export function sheetWindow(t, { large = false, eager = false } = {}) {
     </figure>`;
 }
 
-const PROMISES = [['⚡', 'Instant download', 'Ready the moment you pay, with the link emailed to you.'], ['⇄', 'Excel and Google Sheets', 'One purchase, both formats.'], ['↻', 'Free updates for life', 'Your link always gives the newest version.'], ['✓', '30-day promise', 'If it doesn’t work as described and we can’t fix it, full refund.'], ['✉', 'Setup help', 'Write to hello@drmoneywise.com.'], ['◎', 'Linked to our research', 'Investing templates link each company to its report card.']];
+const PROMISES = [['⚡', 'Instant download', 'Ready the moment you pay, with the link emailed to you.'], ['⇄', 'Excel and Google Sheets', 'One file that opens in both.'], ['↻', 'Free updates for life', 'Your link always gives the newest version.'], ['✓', '30-day promise', 'If it doesn’t work as described and we can’t fix it, full refund.'], ['✉', 'Setup help', 'Write to hello@drmoneywise.com.'], ['◎', 'Linked to our research', 'Investing templates link each company to its report card.']];
 
 const FAQ = [
-  ['How do I get my files?', 'Straight after paying you land on your download page, and the same link is emailed to you. Download the Excel file, or press “Make a copy” for Google Sheets.'],
-  ['Excel or Google Sheets: which should I use?', 'Either. Use Excel if you have it on your computer. Use Google Sheets if you want it free, on your phone too, with share prices filling in by themselves. You get both.'],
-  ['Do I need to pay for anything else?', 'No subscription. Google Sheets is free with a Google account; Excel needs Microsoft Excel or the free Excel on the web.'],
+  ['How do I get my files?', 'Straight after paying you land on your download page, and the same link is emailed to you. Download the Excel file. To use Google Sheets instead, upload the file to your Google Drive and open it with Google Sheets: everything works there too.'],
+  ['Which programs do they work in?', 'Excel 2010 or later (Windows and Mac), Microsoft 365, the free Excel on the web, Google Sheets and LibreOffice. You get one file that works in all of them, with no subscription to us: Google Sheets and Excel on the web are free.'],
+  ['Do share prices update by themselves?', 'In the investing templates, yes in Google Sheets (free) and in Excel with a Microsoft 365 subscription, when you are online. Older Excel versions (2016, 2019, 2021, 2024) and LibreOffice can’t fetch prices, so you type the latest price in the “Your price” column: it takes a minute. A price you type is always used first.'],
   ['Do they work in any currency?', 'Yes. The templates use plain numbers, so use any currency you like.'],
   ['Do I need a Dr MoneyWise membership?', 'No. Anyone can buy a template, and everyone pays the same price.'],
   ['Can I get a refund?', 'If a template doesn’t work as described and we can’t fix it, we refund you in full within 30 days. Because files can’t be returned once downloaded, we don’t refund a change of mind.'],
