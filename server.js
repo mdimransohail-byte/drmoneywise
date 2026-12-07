@@ -143,7 +143,10 @@ export const server = http.createServer(async (request, response) => {
     if (requestUrl.pathname === '/api/stripe/webhook' && request.method === 'POST') {
       const rawBody = await readRawBody(request);
       const result = await handleWebhook(rawBody, request.headers['stripe-signature']);
-      return sendJson(response, result.status, { received: result.ok });
+      sendJson(response, result.status, { received: result.ok });
+      // Process after replying, so Stripe never waits
+      if (result.work) setImmediate(() => result.work().catch((error) => console.error(`[billing] Webhook processing failed: ${error.message}`)));
+      return;
     }
 
     const token = getSessionToken(request);

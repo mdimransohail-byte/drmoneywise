@@ -307,8 +307,15 @@ export async function handleWebhook(rawBody, signatureHeader) {
     return { ok: false, status: 400 };
   }
 
-  const event = JSON.parse(rawBody);
+  let event;
+  try { event = JSON.parse(rawBody); } catch { return { ok: false, status: 400 }; }
+  // Answer Stripe straight away (it gives up after a few seconds) and do the
+  // work just after. If the work fails, the Membership and download pages
+  // still check with Stripe directly, so nothing is lost.
+  return { ok: true, status: 200, work: () => processWebhookEvent(event) };
+}
 
+async function processWebhookEvent(event) {
   // Stripe can send the same event twice — only act once.
   let alreadyProcessed = false;
   await updateStore((store) => {
@@ -321,9 +328,7 @@ export async function handleWebhook(rawBody, signatureHeader) {
     }
     return store;
   });
-  if (alreadyProcessed) {
-    return { ok: true, status: 200 };
-  }
+  if (alreadyProcessed) return;
 
   const object = event.data?.object || {};
   console.log(`[billing] Webhook received: ${event.type}`);
@@ -349,7 +354,6 @@ export async function handleWebhook(rawBody, signatureHeader) {
     default:
       break;
   }
-  return { ok: true, status: 200 };
 }
 
 async function applySubscriptionChange(subscription, eventType) {
